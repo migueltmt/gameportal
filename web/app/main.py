@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from . import auth, catalog, checks, config, db, installer, portero, rcon, safefs
 
-VERSION = "0.1.0"
+VERSION = "0.3.1"
 
 
 @asynccontextmanager
