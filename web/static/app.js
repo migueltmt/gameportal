@@ -6,7 +6,7 @@ const I18N = {
     logout:"Log out", noInst:"No instances yet", dashboard:"Dashboard", catalog:"Catalog", players:"Players", mods:"Mods",
     server:"Server", world:"World", problems:"Problems", console:"Console & logs", files:"Files", backups:"Backups",
     soon:"Coming soon.", status:"Status", online:"Online", offline:"Offline", installing:"Installing", error:"Error",
-    ram:"RAM", cpu:"CPU cores", ports:"Ports", start:"Start", stop:"Stop", remove:"Delete", apply:"Apply",
+    ram:"RAM", cpu:"CPU cores", cpuUse:"CPU usage", ramUse:"Memory in use", net:"Network", resources:"Server resources", live:"Live",  ports:"Ports", start:"Start", stop:"Stop", remove:"Delete", apply:"Apply",
     activity:"Recent activity", noActivity:"Nothing yet.", container:"Container", running:"running", notRunning:"not running",
     install:"Install", cancel:"Cancel", search:"Search games…", instanceId:"Instance id", portsTitle:"Ports",
     conflict:"Conflict detected", suggest:"Use {p}", ramConflict:"Not enough RAM: free budget {f} MB (OS keeps {r} MB).",
@@ -34,7 +34,7 @@ const I18N = {
     logout:"Cerrar sesión", noInst:"Aún no hay instancias", dashboard:"Panel", catalog:"Catálogo", players:"Jugadores", mods:"Mods",
     server:"Servidor", world:"Mundo", problems:"Problemas", console:"Consola y logs", files:"Archivos", backups:"Respaldos",
     soon:"Próximamente.", status:"Estado", online:"En línea", offline:"Apagado", installing:"Instalando", error:"Error",
-    ram:"RAM", cpu:"Núcleos CPU", ports:"Puertos", start:"Iniciar", stop:"Detener", remove:"Eliminar", apply:"Aplicar",
+    ram:"RAM", cpu:"Núcleos CPU", cpuUse:"Uso de CPU", ramUse:"Memoria en uso", net:"Red", resources:"Recursos del servidor", live:"En vivo",  ports:"Puertos", start:"Iniciar", stop:"Detener", remove:"Eliminar", apply:"Aplicar",
     activity:"Actividad reciente", noActivity:"Sin actividad.", container:"Contenedor", running:"en ejecución", notRunning:"detenido",
     install:"Instalar", cancel:"Cancelar", search:"Buscar juegos…", instanceId:"ID de instancia", portsTitle:"Puertos",
     conflict:"Conflicto detectado", suggest:"Usar {p}", ramConflict:"RAM insuficiente: presupuesto libre {f} MB (el sistema reserva {r} MB).",
@@ -162,13 +162,11 @@ async function dashboard(m) {
       <button class="btn danger" id="bDel">${esc(t("remove"))}</button>
     </div>
   </div>
-  <div class="grid" style="margin-top:14px">
-    <div class="panel kpi"><div class="l">${esc(t("ram"))}</div><div class="v">${i.memory_mb} MB</div><div class="meter"><i style="width:${pct}%"></i></div></div>
-    <div class="panel kpi"><div class="l">${esc(t("cpu"))}</div><div class="v">${i.cpus}</div></div>
-    <div class="panel kpi"><div class="l">${esc(t("ports"))}</div><div class="v sm">${i.ports.map(p => `${p.host}/${p.proto}`).join("<br>")}</div></div>
+  <div class="grid kpis" style="margin-top:14px">
+    ${[["cpuUse","k-cpu","var(--coral)"],["ramUse","k-ram","var(--teal)"],["net","k-net","#60a5fa"],["ports","k-ports","#a78bfa"]].map(([l,id,c]) => `<div class="panel kpi"><div class="l">${esc(t(l))}</div><div class="v" id="${id}">${id==="k-ports" ? i.ports.length : "–"}</div>${id==="k-ports" ? `<div class="muted small">${i.ports.map(p => p.host + "/" + p.proto).join(" · ")}</div>` : `<svg class="spark" viewBox="0 0 120 36" preserveAspectRatio="none"><polyline id="${id}-p" points="" fill="none" stroke="${c}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`}</div>`).join("")}
   </div>
   <div class="grid" style="margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
-    <div class="panel stack"><h3>${esc(t("ram"))} / ${esc(t("cpu"))}</h3>
+    <div class="panel stack"><h3>${esc(t("resources"))}</h3>
       <label><span>${esc(t("ram"))}: <b id="ramV">${i.memory_mb}</b> MB</span><input type="range" id="ramR" min="512" max="${Math.max(state.sys.safe_budget_mb, 1024)}" step="256" value="${i.memory_mb}"></label>
       <label><span>${esc(t("cpu"))}: <b id="cpuV">${i.cpus}</b></span><input type="range" id="cpuR" min="1" max="16" step="0.5" value="${i.cpus}"></label>
       <div class="row"><button class="btn primary" id="bRes">${esc(t("apply"))}</button><span class="err" id="resErr"></span></div>
@@ -187,6 +185,33 @@ async function dashboard(m) {
     catch (e) { const r = e.data?.detail?.ram; $("#resErr").textContent = r ? t("ramConflict", { f:r.free_budget_mb, r:state.sys.reserved_mb }) : "error"; }
   };
   $("#bDel").onclick = () => deleteDialog(i);
+  startLive(i, running);
+}
+/* live stats: sparklines fed by docker stats (polled while the dashboard is open) */
+let liveTimer = null;
+function startLive(i, running) {
+  clearInterval(liveTimer);
+  if (!running) return;
+  const H = { cpu:[], ram:[], net:[] }; let lastNet = null;
+  const spark = (id, arr, max) => { const el = $("#" + id + "-p"); if (!el) return;
+    el.setAttribute("points", arr.map((v, n) => `${n * (120 / 29)},${34 - Math.max(1, Math.min(32, v / max * 32))}`).join(" ")); };
+  const push = (a, v) => { a.push(v); if (a.length > 30) a.shift(); };
+  const tick = async () => {
+    if (state.tab !== "dashboard" || state.current !== i.id || !$("#k-cpu")) { clearInterval(liveTimer); return; }
+    try {
+      const st = await api(`/api/instances/${i.id}/stats`);
+      const c = st.cpu_stats || {}, p = st.precpu_stats || {};
+      const dc = (c.cpu_usage?.total_usage || 0) - (p.cpu_usage?.total_usage || 0), ds = (c.system_cpu_usage || 0) - (p.system_cpu_usage || 0);
+      const cpu = ds > 0 ? dc / ds * (c.online_cpus || 1) * 100 : 0;
+      const mu = st.memory_stats || {}; const ramMb = Math.max(0, (mu.usage || 0) - (mu.stats?.inactive_file || mu.stats?.cache || 0)) / 1048576;
+      const nets = Object.values(st.networks || {}); const bytes = nets.reduce((a, n) => a + n.rx_bytes + n.tx_bytes, 0); const now = Date.now();
+      const kbps = lastNet ? Math.max(0, (bytes - lastNet.b) / ((now - lastNet.t) / 1000) / 1024) : 0; lastNet = { b:bytes, t:now };
+      push(H.cpu, cpu); push(H.ram, ramMb); push(H.net, kbps);
+      $("#k-cpu").textContent = cpu.toFixed(0) + " %"; $("#k-ram").textContent = Math.round(ramMb) + " MB"; $("#k-net").textContent = kbps < 1024 ? kbps.toFixed(0) + " KB/s" : (kbps / 1024).toFixed(1) + " MB/s";
+      spark("k-cpu", H.cpu, Math.max(100, ...H.cpu)); spark("k-ram", H.ram, Math.max(i.memory_mb, ...H.ram)); spark("k-net", H.net, Math.max(50, ...H.net));
+    } catch {}
+  };
+  tick(); liveTimer = setInterval(tick, 3000);
 }
 async function act(id, a) { try { await api(`/api/instances/${id}/${a}`, { method:"POST" }); } catch {} await refresh(); render(); }
 function openModal(html) { $("#modalBody").innerHTML = html; $("#modal").classList.remove("hidden"); }
