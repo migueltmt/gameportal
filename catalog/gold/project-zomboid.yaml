@@ -52,3 +52,59 @@ mods:
     label: Mod IDs
   - key: WorkshopItems
     label: Workshop IDs
+settings:
+  file: data/Server/{SERVER_NAME}.ini
+  requires_stopped: true
+  fields:
+  - key: PublicName
+    type: text
+    label: {en: Server name, es: Nombre del servidor}
+    default: 'My PZ Server'
+  - key: PublicDescription
+    type: text
+    label: {en: Description, es: Descripción}
+    default: ''
+  - key: Password
+    type: password
+    label: {en: Join password, es: Contraseña para entrar}
+    default: ''
+  - key: MaxPlayers
+    type: number
+    label: {en: Max players, es: Máx. jugadores}
+    min: 1
+    max: 100
+    default: '32'
+  - key: PVP
+    type: bool
+    label: {en: PvP, es: PvP (jugador contra jugador)}
+    default: 'true'
+  - key: Open
+    type: bool
+    label: {en: Open server (no whitelist), es: Servidor abierto (sin whitelist)}
+    default: 'true'
+  - key: PauseEmpty
+    type: bool
+    label: {en: Pause when empty, es: Pausar sin jugadores}
+    default: 'true'
+  - key: GlobalChat
+    type: bool
+    label: {en: Global chat, es: Chat global}
+    default: 'true'
+  - key: SleepAllowed
+    type: bool
+    label: {en: Allow sleeping, es: Permitir dormir}
+    default: 'false'
+  - key: SafetySystem
+    type: bool
+    label: {en: Safety system (PvP toggle), es: Sistema de seguridad PvP}
+    default: 'true'
+  - key: SaveWorldEveryMinutes
+    type: number
+    label: {en: Autosave every (min, 0=off), es: Autoguardado cada (min, 0=no)}
+    min: 0
+    max: 1440
+    default: '0'
+  - key: Map
+    type: text
+    label: {en: Map, es: Mapa}
+    default: 'Muldraugh, KY'

@@ -3,7 +3,7 @@ const I18N = {
   en: {
     setupHint:"First access: choose a password (min. 8 characters).", loginHint:"Sign in to continue.",
     setupBtn:"Create password", loginBtn:"Sign in", badLogin:"Wrong password.", locked:"Too many attempts. Try again in {m} min.",
-    logout:"Log out", noInst:"No instances yet", dashboard:"Dashboard", catalog:"Catalog", playersOnline:"players", tabSettings:"Ports & settings", portsEdit:"Ports (host)", envEdit:"Game variables", addVar:"+ Add variable", varName:"NAME", varValue:"value", applyRestart:"Apply changes", cfgWarn:"The server container will be recreated and restarted. Your world and files are kept.", cfgConfirm:"Type the instance id to confirm:", noChanges:"No changes to apply.", portTaken:"Port {p}/{x} is not available.", useSugg:"Use {p}", cfgDone:"Applied ✓", cfgFail:"Could not apply. The previous configuration was restored.", portDup:"Same port used twice.", checkAgain:"Check again", modTitle:"Modify server", tabGeneral:"General", tabSchedule:"Schedule", tabBackups:"Backups", tabConsole:"Console", tabFiles:"Config files", tabMods:"Mods", tabWorld:"World",
+    logout:"Log out", noInst:"No instances yet", dashboard:"Dashboard", catalog:"Catalog", tabGame:"Game settings", gsHint:"Edit the game's own settings. Saved to {f} (a .bak copy is kept).", gsNoFile:"The config file does not exist yet. Start the server once so the game creates it, then come back.", gsSaved:"Saved ✓ Restart the server to apply.", gsStop:"This game rewrites its config when it stops: stop the server first, save, then start it.", gsRaw:"Edit raw file", gsBad:"Some value is not valid.", yes:"Yes", no:"No", stopNow:"Stop server", playersOnline:"players", tabSettings:"Ports & settings", portsEdit:"Ports (host)", envEdit:"Game variables", addVar:"+ Add variable", varName:"NAME", varValue:"value", applyRestart:"Apply changes", cfgWarn:"The server container will be recreated and restarted. Your world and files are kept.", cfgConfirm:"Type the instance id to confirm:", noChanges:"No changes to apply.", portTaken:"Port {p}/{x} is not available.", useSugg:"Use {p}", cfgDone:"Applied ✓", cfgFail:"Could not apply. The previous configuration was restored.", portDup:"Same port used twice.", checkAgain:"Check again", modTitle:"Modify server", tabGeneral:"General", tabSchedule:"Schedule", tabBackups:"Backups", tabConsole:"Console", tabFiles:"Config files", tabMods:"Mods", tabWorld:"World",
     restartNow:"Restart now", restarting:"Restarting…", renameLbl:"Server name", save:"Save", saved:"Saved ✓", details:"Server details", imageLbl:"Image", envLbl:"Settings (environment)", hiddenEnv:"hidden (sensitive)", noEnv:"No extra settings.", volumesLbl:"Data folders",
     schedRestart:"Scheduled restart", schedRestartD:"Restarts the server automatically (only if it is running).", schedBackup:"Scheduled backup", schedBackupD:"Creates an automatic backup and keeps the latest ones.", at:"At", daysLbl:"Days", keepLbl:"Keep last", tzLbl:"Time zone", enabled:"Enabled", disabled:"Off",
     d0:"Mon", d1:"Tue", d2:"Wed", d3:"Thu", d4:"Fri", d5:"Sat", d6:"Sun", backupNow:"Back up now", rconLive:"Send command", dangerZone:"Danger zone", dangerD:"Deleting asks for confirmation and removes the container.", autoRefresh:"Auto-refresh", myServers:"Installed servers", modify:"Modify", back:"All servers", manageMore:"Also manage:", addGame:"Add another game", players:"Players", mods:"Mods",
@@ -34,7 +34,7 @@ const I18N = {
   es: {
     setupHint:"Primer acceso: elige una contraseña (mín. 8 caracteres).", loginHint:"Inicia sesión para continuar.",
     setupBtn:"Crear contraseña", loginBtn:"Entrar", badLogin:"Contraseña incorrecta.", locked:"Demasiados intentos. Reintenta en {m} min.",
-    logout:"Cerrar sesión", noInst:"Aún no hay instancias", dashboard:"Panel", catalog:"Catálogo", playersOnline:"jugadores", tabSettings:"Puertos y ajustes", portsEdit:"Puertos (host)", envEdit:"Variables del juego", addVar:"+ Agregar variable", varName:"NOMBRE", varValue:"valor", applyRestart:"Aplicar cambios", cfgWarn:"Se recreará y reiniciará el contenedor del servidor. Tu mundo y archivos se conservan.", cfgConfirm:"Escribe el id de la instancia para confirmar:", noChanges:"No hay cambios que aplicar.", portTaken:"El puerto {p}/{x} no está disponible.", useSugg:"Usar {p}", cfgDone:"Aplicado ✓", cfgFail:"No se pudo aplicar. Se restauró la configuración anterior.", portDup:"El mismo puerto está repetido.", checkAgain:"Revisar de nuevo", modTitle:"Modificar servidor", tabGeneral:"General", tabSchedule:"Programación", tabBackups:"Respaldos", tabConsole:"Consola", tabFiles:"Archivos de config", tabMods:"Mods", tabWorld:"Mundo",
+    logout:"Cerrar sesión", noInst:"Aún no hay instancias", dashboard:"Panel", catalog:"Catálogo", tabGame:"Ajustes del juego", gsHint:"Edita los ajustes propios del juego. Se guardan en {f} (se conserva una copia .bak).", gsNoFile:"El archivo de configuración aún no existe. Inicia el servidor una vez para que el juego lo cree y vuelve aquí.", gsSaved:"Guardado ✓ Reinicia el servidor para aplicar.", gsStop:"Este juego reescribe su configuración al apagarse: detén el servidor primero, guarda y vuelve a iniciarlo.", gsRaw:"Editar archivo completo", gsBad:"Algún valor no es válido.", yes:"Sí", no:"No", stopNow:"Detener servidor", playersOnline:"jugadores", tabSettings:"Puertos y ajustes", portsEdit:"Puertos (host)", envEdit:"Variables del juego", addVar:"+ Agregar variable", varName:"NOMBRE", varValue:"valor", applyRestart:"Aplicar cambios", cfgWarn:"Se recreará y reiniciará el contenedor del servidor. Tu mundo y archivos se conservan.", cfgConfirm:"Escribe el id de la instancia para confirmar:", noChanges:"No hay cambios que aplicar.", portTaken:"El puerto {p}/{x} no está disponible.", useSugg:"Usar {p}", cfgDone:"Aplicado ✓", cfgFail:"No se pudo aplicar. Se restauró la configuración anterior.", portDup:"El mismo puerto está repetido.", checkAgain:"Revisar de nuevo", modTitle:"Modificar servidor", tabGeneral:"General", tabSchedule:"Programación", tabBackups:"Respaldos", tabConsole:"Consola", tabFiles:"Archivos de config", tabMods:"Mods", tabWorld:"Mundo",
     restartNow:"Reiniciar ahora", restarting:"Reiniciando…", renameLbl:"Nombre del servidor", save:"Guardar", saved:"Guardado ✓", details:"Detalles del servidor", imageLbl:"Imagen", envLbl:"Ajustes (variables)", hiddenEnv:"oculto (sensible)", noEnv:"Sin ajustes extra.", volumesLbl:"Carpetas de datos",
     schedRestart:"Reinicio programado", schedRestartD:"Reinicia el servidor automáticamente (solo si está encendido).", schedBackup:"Respaldo programado", schedBackupD:"Crea un respaldo automático y conserva los últimos.", at:"A las", daysLbl:"Días", keepLbl:"Conservar últimos", tzLbl:"Zona horaria", enabled:"Activado", disabled:"Apagado",
     d0:"Lun", d1:"Mar", d2:"Mié", d3:"Jue", d4:"Vie", d5:"Sáb", d6:"Dom", backupNow:"Respaldar ahora", rconLive:"Enviar comando", dangerZone:"Zona de peligro", dangerD:"Eliminar pide confirmación y borra el contenedor.", autoRefresh:"Auto-actualizar", myServers:"Servidores instalados", modify:"Modificar", back:"Todos los servidores", manageMore:"También puedes gestionar:", addGame:"Agregar otro juego", players:"Jugadores", mods:"Mods",
@@ -191,8 +191,9 @@ async function modifyView(m, i) {
   clearInterval(consoleTimer);
   const st = await api(`/api/instances/${i.id}/settings`).catch(() => ({ env:{}, hidden_env:[], volumes:[], capabilities:[] }));
   const caps = i.capabilities || [];
-  const tabs = [["general","tabGeneral","M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"],["settings","tabSettings","M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4"],["schedule","tabSchedule","M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z"],["backups","tabBackups","M12 3v12m0 0l-4-4m4 4l4-4M4 20h16"],["console","tabConsole","M4 5h16v14H4zM8 10l3 2-3 2M13 15h4"],["files","tabFiles","M3 6h7l2 2h9v11H3z"]]
+  const tabs = [["general","tabGeneral","M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"],["game","tabGame","M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"],["settings","tabSettings","M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4"],["schedule","tabSchedule","M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z"],["backups","tabBackups","M12 3v12m0 0l-4-4m4 4l4-4M4 20h16"],["console","tabConsole","M4 5h16v14H4zM8 10l3 2-3 2M13 15h4"],["files","tabFiles","M3 6h7l2 2h9v11H3z"]]
     .concat(caps.includes("mods") ? [["mods","tabMods","M10 3h4v4h4v4h-4v4h-4v-4H6V7h4z"]] : []).concat(caps.includes("world") ? [["world","tabWorld","M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18"]] : []);
+  if (!caps.includes("settings")) { const gi = tabs.findIndex(x => x[0] === "game"); if (gi >= 0) tabs.splice(gi, 1); }
   if (!tabs.find(x => x[0] === state.mtab)) state.mtab = "general";
   const running = i.status === "running";
   m.innerHTML = `<button class="btn" id="bBack" style="margin-bottom:12px">← ${esc(t("back"))}</button>
@@ -213,6 +214,7 @@ async function modifyView(m, i) {
   watchPlayers();
   const box = $("#mtab"), tab = state.mtab;
   if (tab === "general") return generalTab(box, i, st);
+  if (tab === "game") return gameSettingsTab(box, i);
   if (tab === "settings") return settingsTab(box, i);
   if (tab === "schedule") return scheduleTab(box, i);
   if (tab === "backups") return backupsView(box);
@@ -220,6 +222,31 @@ async function modifyView(m, i) {
   if (tab === "files") return filesView(box);
   if (tab === "mods") return modsView(box);
   if (tab === "world") return worldView(box);
+}
+async function gameSettingsTab(m, i) {
+  const g = await api(`/api/instances/${i.id}/gamesettings`);
+  const lab = f => f.label[lang] || f.label.en || f.key;
+  const vals = { ...g.values };
+  const blocked = g.requires_stopped && g.running;
+  const input = f => { const v = vals[f.key] ?? "", id = `gs-${f.key}`;
+    if (f.type === "bool") return `<label class="switchrow"><span>${esc(lab(f))}</span><span class="switch"><input type="checkbox" id="${id}" ${v === "true" ? "checked" : ""}><span class="slider"></span></span></label>`;
+    if (f.type === "select") return `<label><span>${esc(lab(f))}</span><select id="${id}">${f.options.map(o => `<option ${String(o) === v ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></label>`;
+    return `<label><span>${esc(lab(f))}</span><input id="${id}" type="${f.type === "number" ? "number" : f.type === "password" ? "password" : "text"}" ${f.type === "number" ? `min="${f.min ?? ""}" max="${f.max ?? ""}"` : ""} value="${esc(v)}"></label>`; };
+  m.innerHTML = g.exists ? `<div class="panel stack"><div class="muted small">${esc(t("gsHint", { f:g.file }))}</div>
+      ${blocked ? `<div class="conf" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span>${esc(t("gsStop"))}</span><button class="btn" id="gsStopB">${esc(t("stopNow"))}</button></div>` : ""}
+      <div class="gsgrid">${g.fields.map(input).join("")}</div>
+      <div class="row"><button class="btn primary" id="gsSave" ${blocked ? "disabled" : ""}>${esc(t("save"))}</button><button class="btn" id="gsRaw">${esc(t("gsRaw"))}</button><span id="gsMsg" class="small"></span></div></div>`
+    : `<div class="panel stack"><div class="muted">${esc(t("gsNoFile"))}</div><div class="row"><button class="btn" id="gsRaw">${esc(t("gsRaw"))}</button></div></div>`;
+  $("#gsRaw").onclick = () => { state.mtab = "files"; render(); };
+  if (!g.exists) return;
+  if (blocked) $("#gsStopB").onclick = async () => { try { await api(`/api/instances/${i.id}/stop`, { method:"POST" }); } catch {} await refresh(); render(); };
+  $("#gsSave").onclick = async () => {
+    const values = {}; g.fields.forEach(f => { const e = $(`#gs-${f.key}`); const v = f.type === "bool" ? String(e.checked) : e.value; if (v !== (g.values[f.key] ?? "")) values[f.key] = v; });
+    if (!Object.keys(values).length) { $("#gsMsg").style.color = "var(--mut)"; $("#gsMsg").textContent = t("noChanges"); return; }
+    const msg = $("#gsMsg");
+    try { await api(`/api/instances/${i.id}/gamesettings`, { method:"PUT", body:{ values } }); msg.style.color = "var(--teal)"; msg.textContent = t("gsSaved"); }
+    catch (e) { msg.style.color = "var(--red)"; msg.textContent = e.data?.detail?.error === "stop_first" ? t("gsStop") : t("gsBad"); }
+  };
 }
 async function settingsTab(m, i) {
   const st = await api(`/api/instances/${i.id}/settings`);

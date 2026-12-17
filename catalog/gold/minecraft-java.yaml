@@ -48,3 +48,62 @@ world:
 query:
   type: mc
   port: game
+settings:
+  file: data/server.properties
+  fields:
+  - key: motd
+    type: text
+    label: {en: Server description, es: Descripción del servidor}
+    default: 'A Minecraft Server'
+  - key: max-players
+    type: number
+    label: {en: Max players, es: Máx. jugadores}
+    min: 1
+    max: 1000
+    default: '20'
+  - key: difficulty
+    type: select
+    label: {en: Difficulty, es: Dificultad}
+    options: [peaceful, easy, normal, hard]
+    default: easy
+  - key: gamemode
+    type: select
+    label: {en: Game mode, es: Modo de juego}
+    options: [survival, creative, adventure, spectator]
+    default: survival
+  - key: pvp
+    type: bool
+    label: {en: PvP, es: PvP (jugador contra jugador)}
+    default: 'true'
+  - key: white-list
+    type: bool
+    label: {en: Whitelist, es: Lista blanca}
+    default: 'false'
+  - key: online-mode
+    type: bool
+    label: {en: Online mode (verify accounts), es: Modo online (verificar cuentas)}
+    default: 'true'
+  - key: allow-flight
+    type: bool
+    label: {en: Allow flight, es: Permitir volar}
+    default: 'false'
+  - key: view-distance
+    type: number
+    label: {en: View distance, es: Distancia de visión}
+    min: 3
+    max: 32
+    default: '10'
+  - key: spawn-protection
+    type: number
+    label: {en: Spawn protection, es: Protección del spawn}
+    min: 0
+    max: 100
+    default: '16'
+  - key: level-seed
+    type: text
+    label: {en: World seed, es: Semilla del mundo}
+    default: ''
+  - key: hardcore
+    type: bool
+    label: {en: Hardcore, es: Hardcore}
+    default: 'false'

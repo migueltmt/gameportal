@@ -14,7 +14,7 @@ import asyncio
 
 from . import auth, catalog, checks, config, db, installer, portero, query, rcon, safefs, scheduler
 
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 
 
 @asynccontextmanager
@@ -686,6 +686,27 @@ def mods_put(iid: str, body: ModListIn):
     _, spec = _feature(iid, "mods")
     res = safefs.write_mod_list(iid, spec, body.key, body.values)
     db.log_event(iid, "mods_changed", body.key)
+    return res
+
+
+@app.get("/api/instances/{iid}/gamesettings", dependencies=api_dep)
+def gamesettings_get(iid: str):
+    i, spec = _feature(iid, "settings")
+    return {"file": spec["file"], "fields": spec["fields"], "requires_stopped": spec["requires_stopped"],
+            "running": i["status"] == "running", **safefs.read_settings(iid, spec)}
+
+
+class SettingsIn(BaseModel):
+    values: dict[str, str] = Field(max_length=200)
+
+
+@app.put("/api/instances/{iid}/gamesettings", dependencies=api_dep)
+def gamesettings_put(iid: str, body: SettingsIn):
+    i, spec = _feature(iid, "settings")
+    if spec["requires_stopped"] and i["status"] == "running":
+        raise HTTPException(409, detail={"error": "stop_first"})
+    res = safefs.write_settings(iid, spec, body.values)
+    db.log_event(iid, "settings_changed", sorted(body.values))
     return res
 
 

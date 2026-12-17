@@ -195,6 +195,59 @@ def write_mod_list(iid: str, spec: dict, key: str, values: list[str]) -> dict:
     return write_text(iid, spec["file"], new)
 
 
+# ---------- game settings (form over a key=value config file) ----------
+SECRET_MASK = "********"
+
+
+def _kv(text: str, key: str):
+    return re.search(rf"^{re.escape(key)}[ \t]*=[ \t]*(.*?)[ \t]*$", text, re.M)
+
+
+def read_settings(iid: str, spec: dict) -> dict:
+    p = safe_path(iid, spec["file"])
+    exists = p.is_file()
+    text = p.read_text(encoding="utf-8", errors="replace") if exists else ""
+    values = {}
+    for f in spec["fields"]:
+        m = _kv(text, f["key"])
+        v = m.group(1) if m else str(f.get("default", ""))
+        values[f["key"]] = SECRET_MASK if (f["type"] == "password" and v) else v
+    return {"exists": exists, "values": values}
+
+
+def write_settings(iid: str, spec: dict, values: dict[str, str]) -> dict:
+    fields = {f["key"]: f for f in spec["fields"]}
+    p = safe_path(iid, spec["file"])
+    if not p.is_file():
+        raise HTTPException(409, detail={"error": "config_not_found", "file": spec["file"]})
+    text = p.read_text(encoding="utf-8")
+    for key, raw in values.items():
+        f = fields.get(key)
+        if not f:
+            raise HTTPException(400, detail={"error": "unknown_key", "key": key})
+        v = str(raw).strip()
+        if f["type"] == "password" and v == SECRET_MASK:
+            continue  # untouched
+        if "\n" in v or "\r" in v:
+            raise HTTPException(400, detail={"error": "bad_value", "key": key})
+        if f["type"] == "number":
+            try:
+                n = float(v)
+            except ValueError:
+                raise HTTPException(400, detail={"error": "bad_value", "key": key})
+            if (f.get("min") is not None and n < f["min"]) or (f.get("max") is not None and n > f["max"]):
+                raise HTTPException(400, detail={"error": "out_of_range", "key": key})
+        elif f["type"] == "bool":
+            if v not in ("true", "false"):
+                raise HTTPException(400, detail={"error": "bad_value", "key": key})
+        elif f["type"] == "select" and v not in [str(o) for o in f["options"]]:
+            raise HTTPException(400, detail={"error": "bad_value", "key": key})
+        line = f"{key}={v}"
+        rx = re.compile(rf"^{re.escape(key)}[ \t]*=.*$", re.M)
+        text = rx.sub(lambda _: line, text, count=1) if rx.search(text) else text.rstrip("\n") + "\n" + line + "\n"
+    return write_text(iid, spec["file"], text)
+
+
 # ---------- world ----------
 def _size(p: Path) -> int:
     if p.is_file():

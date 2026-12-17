@@ -7,7 +7,7 @@ import yaml
 from . import config
 
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,47}$")
-CAPS = {"rcon", "stdin", "logs_only", "config_editor", "mods", "world"}
+CAPS = {"rcon", "stdin", "logs_only", "config_editor", "mods", "world", "settings"}
 
 
 class TemplateError(ValueError):
@@ -48,6 +48,21 @@ def validate_template(t: dict, source: str = "") -> dict:
     if q:
         need(q.get("type") in ("a2s", "mc", "bedrock"), "bad query type")
         need(q.get("port") in {p["name"] for p in ports}, "query port must name one of the template ports")
+    if t.get("settings"):  # form-based editor over a key=value config file
+        st = t["settings"]
+        need(bool(st.get("file")) and ".." not in str(st["file"]) and not str(st["file"]).startswith("/"), "bad settings file")
+        need(isinstance(st.get("fields"), list) and st["fields"], "settings needs fields")
+        for f in st["fields"]:
+            need(bool(f.get("key")) and re.fullmatch(r"[A-Za-z0-9_.\-]+", str(f["key"])) is not None, "bad settings key")
+            f.setdefault("type", "text")
+            need(f["type"] in ("text", "number", "bool", "select", "password"), "bad settings field type")
+            if f["type"] == "select":
+                need(isinstance(f.get("options"), list) and f["options"], "select needs options")
+            if not isinstance(f.get("label"), dict):
+                f["label"] = {"en": str(f.get("label") or f["key"])}
+        st.setdefault("requires_stopped", False)
+        if "settings" not in caps:
+            caps.append("settings")
     if t.get("mods"):
         m = t["mods"]
         need(bool(m.get("file")) and isinstance(m.get("keys"), list) and m["keys"], "mods needs file and keys")

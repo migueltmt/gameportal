@@ -418,3 +418,25 @@ def test_player_summary_and_query_protocols(client, monkeypatch):
     # no server listening: QueryError, not a crash
     with pytest.raises(query.QueryError):
         asyncio.run(query.mcping("127.0.0.1", 1))
+
+
+def test_game_settings_form_roundtrip(client, tmp_path):
+    login(client)
+    jid = client.post("/api/install", json={"template": "minecraft-java", "instance_id": "mc1"}).json()["job_id"]
+    with client.stream("GET", f"/api/jobs/{jid}/events") as s:
+        "".join(s.iter_text())
+    r = client.get("/api/instances/mc1/gamesettings").json()
+    assert r["exists"] is False and r["values"]["max-players"] == "20"
+    assert client.put("/api/instances/mc1/gamesettings", json={"values": {"pvp": "false"}}).status_code == 409  # no file yet
+    f = config.INSTANCES_DIR / "mc1" / "data" / "server.properties"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text("#comment\nmotd=Hi\nmax-players=10\nother=keep\n")
+    r = client.get("/api/instances/mc1/gamesettings").json()
+    assert r["exists"] and r["values"]["motd"] == "Hi" and r["values"]["max-players"] == "10"
+    ok = client.put("/api/instances/mc1/gamesettings", json={"values": {"max-players": "30", "pvp": "false", "difficulty": "hard"}})
+    assert ok.status_code == 200 and ok.json()["backup"] == "server.properties.bak"
+    txt = f.read_text()
+    assert "max-players=30" in txt and "pvp=false" in txt and "other=keep" in txt and "#comment" in txt and "motd=Hi" in txt
+    assert (f.parent / "server.properties.bak").read_text().startswith("#comment")
+    for bad in ({"max-players": "abc"}, {"max-players": "99999"}, {"pvp": "maybe"}, {"difficulty": "nightmare"}, {"nope": "1"}, {"motd": "a\nb"}):
+        assert client.put("/api/instances/mc1/gamesettings", json={"values": bad}).status_code == 400, bad

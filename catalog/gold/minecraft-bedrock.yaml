@@ -29,3 +29,40 @@ world:
 query:
   type: bedrock
   port: game
+settings:
+  file: data/server.properties
+  fields:
+  - key: server-name
+    type: text
+    label: {en: Server name, es: Nombre del servidor}
+    default: 'Dedicated Server'
+  - key: gamemode
+    type: select
+    label: {en: Game mode, es: Modo de juego}
+    options: [survival, creative, adventure]
+    default: survival
+  - key: difficulty
+    type: select
+    label: {en: Difficulty, es: Dificultad}
+    options: [peaceful, easy, normal, hard]
+    default: easy
+  - key: max-players
+    type: number
+    label: {en: Max players, es: Máx. jugadores}
+    min: 1
+    max: 200
+    default: '10'
+  - key: allow-cheats
+    type: bool
+    label: {en: Allow cheats, es: Permitir trucos}
+    default: 'false'
+  - key: online-mode
+    type: bool
+    label: {en: Online mode (verify accounts), es: Modo online (verificar cuentas)}
+    default: 'true'
+  - key: view-distance
+    type: number
+    label: {en: View distance, es: Distancia de visión}
+    min: 5
+    max: 96
+    default: '32'
