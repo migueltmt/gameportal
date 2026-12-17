@@ -49,3 +49,36 @@ rcon:
 world:
   paths:
   - data/Pal/Saved/SaveGames
+settings:
+  source: env
+  fields:
+  - key: SERVER_NAME
+    type: text
+    label: {en: Server name, es: Nombre del servidor}
+    default: 'Palworld Server'
+  - key: SERVER_DESCRIPTION
+    type: text
+    label: {en: Description, es: Descripción}
+    default: ''
+  - key: SERVER_PASSWORD
+    type: password
+    label: {en: Join password, es: Contraseña para entrar}
+    default: ''
+  - key: PLAYERS
+    type: number
+    label: {en: Max players, es: Máx. jugadores}
+    min: 1
+    max: 32
+    default: '16'
+  - key: ADMIN_PASSWORD
+    type: password
+    label: {en: Admin / RCON password, es: Contraseña de admin / RCON}
+    default: ''
+  - key: COMMUNITY
+    type: bool
+    label: {en: Community server list, es: Lista de servidores comunitarios}
+    default: 'false'
+  - key: MULTITHREADING
+    type: bool
+    label: {en: Multithreading, es: Multihilo}
+    default: 'true'

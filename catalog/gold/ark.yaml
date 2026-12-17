@@ -35,3 +35,28 @@ cap_add:
 - SETGID
 - DAC_OVERRIDE
 - FOWNER
+settings:
+  source: env
+  fields:
+  - key: SESSION_NAME
+    type: text
+    label: {en: Server name, es: Nombre del servidor}
+    default: 'ARK Server'
+  - key: SERVER_MAP
+    type: text
+    label: {en: Map, es: Mapa}
+    default: 'TheIsland'
+  - key: SERVER_PASSWORD
+    type: password
+    label: {en: Join password, es: Contraseña para entrar}
+    default: ''
+  - key: ADMIN_PASSWORD
+    type: password
+    label: {en: Admin password, es: Contraseña de admin}
+    default: ''
+  - key: MAX_PLAYERS
+    type: number
+    label: {en: Max players, es: Máx. jugadores}
+    min: 1
+    max: 127
+    default: '20'

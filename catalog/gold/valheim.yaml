@@ -40,3 +40,22 @@ world:
 query:
   type: a2s
   port: query
+settings:
+  source: env
+  fields:
+  - key: SERVER_NAME
+    type: text
+    label: {en: Server name, es: Nombre del servidor}
+    default: 'Valheim Server'
+  - key: WORLD_NAME
+    type: text
+    label: {en: World name, es: Nombre del mundo}
+    default: 'Dedicated'
+  - key: SERVER_PASS
+    type: password
+    label: {en: Join password (min. 5 chars), es: Contraseña (mín. 5 caracteres)}
+    default: ''
+  - key: SERVER_PUBLIC
+    type: bool
+    label: {en: Public server (listed), es: Servidor público (en la lista)}
+    default: 'true'

@@ -440,3 +440,22 @@ def test_game_settings_form_roundtrip(client, tmp_path):
     assert (f.parent / "server.properties.bak").read_text().startswith("#comment")
     for bad in ({"max-players": "abc"}, {"max-players": "99999"}, {"pvp": "maybe"}, {"difficulty": "nightmare"}, {"nope": "1"}, {"motd": "a\nb"}):
         assert client.put("/api/instances/mc1/gamesettings", json={"values": bad}).status_code == 400, bad
+
+
+def test_game_settings_env_source_via_config(client):
+    login(client)
+    jid = client.post("/api/install", json={"template": "valheim", "instance_id": "vh1"}).json()["job_id"]
+    with client.stream("GET", f"/api/jobs/{jid}/events") as s:
+        "".join(s.iter_text())
+    g = client.get("/api/instances/vh1/gamesettings").json()
+    assert g["source"] == "env" and g["exists"] and g["values"]["SERVER_NAME"] == "GamePortal Valheim" and g["values"]["SERVER_PASS"] == "********"
+    assert client.put("/api/instances/vh1/gamesettings", json={"values": {"SERVER_NAME": "x"}}).status_code == 400
+    env = client.get("/api/instances/vh1/settings").json()["env"]
+    n = len(client.calls)
+    assert client.put("/api/instances/vh1/config", json={"env": {**env, "SERVER_NAME": "Nuevo"}, "confirm": "vh1"}).status_code == 200
+    assert [c[0] for c in client.calls[n:]] == ["DELETE", "POST"]
+    assert client.get("/api/instances/vh1/gamesettings").json()["values"]["SERVER_NAME"] == "Nuevo"
+    # the secret was preserved through the mask
+    from app import db as _db
+    with _db.cur() as c:
+        assert json.loads(c.execute("SELECT env FROM instances WHERE id='vh1'").fetchone()["env"])["SERVER_PASS"] == "changeme-please"

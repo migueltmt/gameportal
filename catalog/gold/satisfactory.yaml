@@ -31,3 +31,22 @@ cap_add:
 world:
   paths:
   - config/saved
+settings:
+  source: env
+  fields:
+  - key: MAXPLAYERS
+    type: number
+    label: {en: Max players, es: Máx. jugadores}
+    min: 1
+    max: 64
+    default: '4'
+  - key: AUTOSAVENUM
+    type: number
+    label: {en: Autosave files kept, es: Autoguardados conservados}
+    min: 1
+    max: 50
+    default: '5'
+  - key: AUTOSAVEONDISCONNECT
+    type: bool
+    label: {en: Autosave when a player leaves, es: Autoguardar al salir un jugador}
+    default: 'true'

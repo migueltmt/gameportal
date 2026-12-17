@@ -39,3 +39,37 @@ rcon:
 query:
   type: a2s
   port: game-udp
+settings:
+  source: env
+  fields:
+  - key: CS2_SERVERNAME
+    type: text
+    label: {en: Server name, es: Nombre del servidor}
+    default: 'CS2 Server'
+  - key: CS2_PW
+    type: password
+    label: {en: Join password, es: Contraseña para entrar}
+    default: ''
+  - key: CS2_RCONPW
+    type: password
+    label: {en: RCON password, es: Contraseña RCON}
+    default: ''
+  - key: CS2_MAXPLAYERS
+    type: number
+    label: {en: Max players, es: Máx. jugadores}
+    min: 1
+    max: 64
+    default: '10'
+  - key: CS2_STARTMAP
+    type: text
+    label: {en: Start map, es: Mapa inicial}
+    default: 'de_dust2'
+  - key: CS2_LAN
+    type: select
+    label: {en: LAN only, es: Solo LAN}
+    options: [0, 1]
+    default: '0'
+  - key: SRCDS_TOKEN
+    type: password
+    label: {en: Steam server token (GSLT), es: Token de servidor Steam (GSLT)}
+    default: ''

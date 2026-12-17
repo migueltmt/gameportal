@@ -50,7 +50,10 @@ def validate_template(t: dict, source: str = "") -> dict:
         need(q.get("port") in {p["name"] for p in ports}, "query port must name one of the template ports")
     if t.get("settings"):  # form-based editor over a key=value config file
         st = t["settings"]
-        need(bool(st.get("file")) and ".." not in str(st["file"]) and not str(st["file"]).startswith("/"), "bad settings file")
+        st.setdefault("source", "file")  # file: key=value config file | env: container environment variables
+        need(st["source"] in ("file", "env"), "bad settings source")
+        if st["source"] == "file":
+            need(bool(st.get("file")) and ".." not in str(st["file"]) and not str(st["file"]).startswith("/"), "bad settings file")
         need(isinstance(st.get("fields"), list) and st["fields"], "settings needs fields")
         for f in st["fields"]:
             need(bool(f.get("key")) and re.fullmatch(r"[A-Za-z0-9_.\-]+", str(f["key"])) is not None, "bad settings key")

@@ -14,7 +14,7 @@ import asyncio
 
 from . import auth, catalog, checks, config, db, installer, portero, query, rcon, safefs, scheduler
 
-VERSION = "0.7.0"
+VERSION = "0.8.0"
 
 
 @asynccontextmanager
@@ -692,8 +692,13 @@ def mods_put(iid: str, body: ModListIn):
 @app.get("/api/instances/{iid}/gamesettings", dependencies=api_dep)
 def gamesettings_get(iid: str):
     i, spec = _feature(iid, "settings")
-    return {"file": spec["file"], "fields": spec["fields"], "requires_stopped": spec["requires_stopped"],
-            "running": i["status"] == "running", **safefs.read_settings(iid, spec)}
+    base = {"file": spec.get("file", ""), "source": spec["source"], "fields": spec["fields"],
+            "requires_stopped": spec["requires_stopped"], "running": i["status"] == "running"}
+    if spec["source"] == "env":  # values live in the container environment (applied by recreating it via /config)
+        vals = {f["key"]: (MASK if (f["type"] == "password" or _SECRET.search(f["key"])) and i["env"].get(f["key"]) else i["env"].get(f["key"], str(f.get("default", ""))))
+                for f in spec["fields"]}
+        return {**base, "exists": True, "values": vals}
+    return {**base, **safefs.read_settings(iid, spec)}
 
 
 class SettingsIn(BaseModel):
@@ -703,6 +708,8 @@ class SettingsIn(BaseModel):
 @app.put("/api/instances/{iid}/gamesettings", dependencies=api_dep)
 def gamesettings_put(iid: str, body: SettingsIn):
     i, spec = _feature(iid, "settings")
+    if spec["source"] == "env":
+        raise HTTPException(400, detail={"error": "use_config_endpoint"})
     if spec["requires_stopped"] and i["status"] == "running":
         raise HTTPException(409, detail={"error": "stop_first"})
     res = safefs.write_settings(iid, spec, body.values)

@@ -30,3 +30,34 @@ cap_add:
 query:
   type: a2s
   port: game
+settings:
+  source: env
+  fields:
+  - key: RUST_SERVER_NAME
+    type: text
+    label: {en: Server name, es: Nombre del servidor}
+    default: 'Rust Server'
+  - key: RUST_SERVER_DESCRIPTION
+    type: text
+    label: {en: Description, es: Descripción}
+    default: ''
+  - key: RUST_SERVER_MAXPLAYERS
+    type: number
+    label: {en: Max players, es: Máx. jugadores}
+    min: 1
+    max: 500
+    default: '50'
+  - key: RUST_SERVER_WORLDSIZE
+    type: number
+    label: {en: World size, es: Tamaño del mundo}
+    min: 1000
+    max: 6000
+    default: '3000'
+  - key: RUST_SERVER_SEED
+    type: text
+    label: {en: World seed, es: Semilla del mundo}
+    default: '12345'
+  - key: RUST_RCON_PASSWORD
+    type: password
+    label: {en: RCON password, es: Contraseña RCON}
+    default: ''
