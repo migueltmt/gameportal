@@ -3,7 +3,7 @@ const I18N = {
   en: {
     setupHint:"First access: choose a password (min. 8 characters).", loginHint:"Sign in to continue.",
     setupBtn:"Create password", loginBtn:"Sign in", badLogin:"Wrong password.", locked:"Too many attempts. Try again in {m} min.",
-    logout:"Log out", noInst:"No instances yet", dashboard:"Dashboard", catalog:"Catalog", modTitle:"Modify server", tabGeneral:"General", tabSchedule:"Schedule", tabBackups:"Backups", tabConsole:"Console", tabFiles:"Config files", tabMods:"Mods", tabWorld:"World",
+    logout:"Log out", noInst:"No instances yet", dashboard:"Dashboard", catalog:"Catalog", tabSettings:"Ports & settings", portsEdit:"Ports (host)", envEdit:"Game variables", addVar:"+ Add variable", varName:"NAME", varValue:"value", applyRestart:"Apply changes", cfgWarn:"The server container will be recreated and restarted. Your world and files are kept.", cfgConfirm:"Type the instance id to confirm:", noChanges:"No changes to apply.", portTaken:"Port {p}/{x} is not available.", useSugg:"Use {p}", cfgDone:"Applied ✓", cfgFail:"Could not apply. The previous configuration was restored.", portDup:"Same port used twice.", checkAgain:"Check again", modTitle:"Modify server", tabGeneral:"General", tabSchedule:"Schedule", tabBackups:"Backups", tabConsole:"Console", tabFiles:"Config files", tabMods:"Mods", tabWorld:"World",
     restartNow:"Restart now", restarting:"Restarting…", renameLbl:"Server name", save:"Save", saved:"Saved ✓", details:"Server details", imageLbl:"Image", envLbl:"Settings (environment)", hiddenEnv:"hidden (sensitive)", noEnv:"No extra settings.", volumesLbl:"Data folders",
     schedRestart:"Scheduled restart", schedRestartD:"Restarts the server automatically (only if it is running).", schedBackup:"Scheduled backup", schedBackupD:"Creates an automatic backup and keeps the latest ones.", at:"At", daysLbl:"Days", keepLbl:"Keep last", tzLbl:"Time zone", enabled:"Enabled", disabled:"Off",
     d0:"Mon", d1:"Tue", d2:"Wed", d3:"Thu", d4:"Fri", d5:"Sat", d6:"Sun", backupNow:"Back up now", rconLive:"Send command", dangerZone:"Danger zone", dangerD:"Deleting asks for confirmation and removes the container.", autoRefresh:"Auto-refresh", myServers:"Installed servers", modify:"Modify", back:"All servers", manageMore:"Also manage:", addGame:"Add another game", players:"Players", mods:"Mods",
@@ -34,7 +34,7 @@ const I18N = {
   es: {
     setupHint:"Primer acceso: elige una contraseña (mín. 8 caracteres).", loginHint:"Inicia sesión para continuar.",
     setupBtn:"Crear contraseña", loginBtn:"Entrar", badLogin:"Contraseña incorrecta.", locked:"Demasiados intentos. Reintenta en {m} min.",
-    logout:"Cerrar sesión", noInst:"Aún no hay instancias", dashboard:"Panel", catalog:"Catálogo", modTitle:"Modificar servidor", tabGeneral:"General", tabSchedule:"Programación", tabBackups:"Respaldos", tabConsole:"Consola", tabFiles:"Archivos de config", tabMods:"Mods", tabWorld:"Mundo",
+    logout:"Cerrar sesión", noInst:"Aún no hay instancias", dashboard:"Panel", catalog:"Catálogo", tabSettings:"Puertos y ajustes", portsEdit:"Puertos (host)", envEdit:"Variables del juego", addVar:"+ Agregar variable", varName:"NOMBRE", varValue:"valor", applyRestart:"Aplicar cambios", cfgWarn:"Se recreará y reiniciará el contenedor del servidor. Tu mundo y archivos se conservan.", cfgConfirm:"Escribe el id de la instancia para confirmar:", noChanges:"No hay cambios que aplicar.", portTaken:"El puerto {p}/{x} no está disponible.", useSugg:"Usar {p}", cfgDone:"Aplicado ✓", cfgFail:"No se pudo aplicar. Se restauró la configuración anterior.", portDup:"El mismo puerto está repetido.", checkAgain:"Revisar de nuevo", modTitle:"Modificar servidor", tabGeneral:"General", tabSchedule:"Programación", tabBackups:"Respaldos", tabConsole:"Consola", tabFiles:"Archivos de config", tabMods:"Mods", tabWorld:"Mundo",
     restartNow:"Reiniciar ahora", restarting:"Reiniciando…", renameLbl:"Nombre del servidor", save:"Guardar", saved:"Guardado ✓", details:"Detalles del servidor", imageLbl:"Imagen", envLbl:"Ajustes (variables)", hiddenEnv:"oculto (sensible)", noEnv:"Sin ajustes extra.", volumesLbl:"Carpetas de datos",
     schedRestart:"Reinicio programado", schedRestartD:"Reinicia el servidor automáticamente (solo si está encendido).", schedBackup:"Respaldo programado", schedBackupD:"Crea un respaldo automático y conserva los últimos.", at:"A las", daysLbl:"Días", keepLbl:"Conservar últimos", tzLbl:"Zona horaria", enabled:"Activado", disabled:"Apagado",
     d0:"Lun", d1:"Mar", d2:"Mié", d3:"Jue", d4:"Vie", d5:"Sáb", d6:"Dom", backupNow:"Respaldar ahora", rconLive:"Enviar comando", dangerZone:"Zona de peligro", dangerD:"Eliminar pide confirmación y borra el contenedor.", autoRefresh:"Auto-actualizar", myServers:"Servidores instalados", modify:"Modificar", back:"Todos los servidores", manageMore:"También puedes gestionar:", addGame:"Agregar otro juego", players:"Jugadores", mods:"Mods",
@@ -177,7 +177,7 @@ async function modifyView(m, i) {
   clearInterval(consoleTimer);
   const st = await api(`/api/instances/${i.id}/settings`).catch(() => ({ env:{}, hidden_env:[], volumes:[], capabilities:[] }));
   const caps = i.capabilities || [];
-  const tabs = [["general","tabGeneral","M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"],["schedule","tabSchedule","M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z"],["backups","tabBackups","M12 3v12m0 0l-4-4m4 4l4-4M4 20h16"],["console","tabConsole","M4 5h16v14H4zM8 10l3 2-3 2M13 15h4"],["files","tabFiles","M3 6h7l2 2h9v11H3z"]]
+  const tabs = [["general","tabGeneral","M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"],["settings","tabSettings","M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4"],["schedule","tabSchedule","M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z"],["backups","tabBackups","M12 3v12m0 0l-4-4m4 4l4-4M4 20h16"],["console","tabConsole","M4 5h16v14H4zM8 10l3 2-3 2M13 15h4"],["files","tabFiles","M3 6h7l2 2h9v11H3z"]]
     .concat(caps.includes("mods") ? [["mods","tabMods","M10 3h4v4h4v4h-4v4h-4v-4H6V7h4z"]] : []).concat(caps.includes("world") ? [["world","tabWorld","M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18"]] : []);
   if (!tabs.find(x => x[0] === state.mtab)) state.mtab = "general";
   const running = i.status === "running";
@@ -198,12 +198,49 @@ async function modifyView(m, i) {
   m.querySelectorAll("[data-mt]").forEach(b => b.onclick = () => { state.mtab = b.dataset.mt; clearInterval(liveTimer); render(); });
   const box = $("#mtab"), tab = state.mtab;
   if (tab === "general") return generalTab(box, i, st);
+  if (tab === "settings") return settingsTab(box, i);
   if (tab === "schedule") return scheduleTab(box, i);
   if (tab === "backups") return backupsView(box);
   if (tab === "console") return consoleTab(box, i);
   if (tab === "files") return filesView(box);
   if (tab === "mods") return modsView(box);
   if (tab === "world") return worldView(box);
+}
+async function settingsTab(m, i) {
+  const st = await api(`/api/instances/${i.id}/settings`);
+  const ports = Object.fromEntries(st.ports.map(p => [p.name, p.host]));
+  let rows = Object.entries(st.env);
+  const draw = () => {
+    m.innerHTML = `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))">
+      <div class="panel stack"><h3>${esc(t("portsEdit"))}</h3>${st.ports.map(p => `<label><span>${esc(p.name)} <span class="tag">${esc(p.proto)}</span> <span class="muted small">→ ${p.container}</span></span><input type="number" min="1" max="65535" data-port="${esc(p.name)}" value="${ports[p.name]}"></label>`).join("")}<div class="err" id="portErr"></div></div>
+      <div class="panel stack"><h3>${esc(t("envEdit"))}</h3><div id="envRows" class="stack" style="gap:8px">${rows.map(([k, v], n) => `<div class="kvrow"><input data-k="${n}" value="${esc(k)}" placeholder="${esc(t("varName"))}"><input data-v="${n}" type="${st.secret_env.includes(k) ? "password" : "text"}" value="${esc(v)}" placeholder="${esc(t("varValue"))}"><button class="btn" data-rm="${n}" aria-label="remove">✕</button></div>`).join("") || `<div class="muted">${esc(t("noEnv"))}</div>`}</div>
+        <button class="btn" id="addV" style="align-self:flex-start">${esc(t("addVar"))}</button></div></div>
+    <div class="panel conf-bar"><div class="muted">${esc(t("cfgWarn"))}</div><div class="row"><span class="err" id="cfgMsg"></span><button class="btn primary" id="cfgGo">${esc(t("applyRestart"))}</button></div></div>`;
+    const sync = () => { m.querySelectorAll("[data-port]").forEach(e => ports[e.dataset.port] = +e.value); rows = rows.map((r, n) => [m.querySelector(`[data-k="${n}"]`).value.trim(), m.querySelector(`[data-v="${n}"]`).value]); };
+    $("#addV").onclick = () => { sync(); rows.push(["", ""]); draw(); };
+    m.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { sync(); rows.splice(+b.dataset.rm, 1); draw(); });
+    $("#cfgGo").onclick = async () => {
+      sync();
+      const body = { ports:Object.fromEntries(st.ports.filter(p => ports[p.name] !== p.host).map(p => [p.name, ports[p.name]])), env:Object.fromEntries(rows.filter(r => r[0])) };
+      const msg = $("#cfgMsg"); msg.textContent = "";
+      try {
+        const c = await api(`/api/instances/${i.id}/config`, { method:"PUT", body:{ ...body, check_only:true } });
+        if (!c.ok) return showPortConflicts(c.port_conflicts);
+        if (!c.changed_ports.length && !c.env_changed) { msg.textContent = t("noChanges"); return; }
+        confirmDialog(t("applyRestart"), t("cfgWarn") + " " + t("cfgConfirm"), i.id, async (typed) => {
+          if (typed !== i.id) throw new Error("confirm");
+          try { await api(`/api/instances/${i.id}/config`, { method:"PUT", body:{ ...body, confirm:i.id } }); await refresh(); render(); }
+          catch (e) { if (e.data?.detail?.port_conflicts) { closeModal(); showPortConflicts(e.data.detail.port_conflicts); } else { $("#cfgMsg") && ($("#cfgMsg").textContent = t("cfgFail")); closeModal(); await refresh(); render(); } }
+        }, () => t("cfgConfirm"));
+      } catch (e) { msg.textContent = e.data?.detail?.error || "error"; }
+    };
+    const showPortConflicts = list => {
+      list.forEach(c => { const el = m.querySelector(`[data-port="${c.name}"]`); if (el) el.style.outline = "2px solid var(--red)"; });
+      $("#portErr").innerHTML = list.map(c => `${esc(c.reason === "duplicate_in_request" ? t("portDup") : t("portTaken", { p:c.host, x:c.proto }))} ${c.suggestion ? `<button class="btn" data-use="${esc(c.name)}:${c.suggestion}">${esc(t("useSugg", { p:c.suggestion }))}</button>` : ""}`).join("<br>");
+      m.querySelectorAll("[data-use]").forEach(b => b.onclick = () => { const [n, p] = b.dataset.use.split(":"); const el = m.querySelector(`[data-port="${n}"]`); el.value = p; el.style.outline = ""; ports[n] = +p; b.remove(); });
+    };
+  };
+  draw();
 }
 async function scheduleTab(m, i) {
   const s = await api(`/api/instances/${i.id}/schedule`);
@@ -265,7 +302,6 @@ async function generalTab(m, i, st = { env:{}, hidden_env:[], volumes:[] }) {
       <label><span>${esc(t("renameLbl"))}</span><div class="rc-in"><input id="nameI" value="${esc(i.name)}"><button class="btn" id="nameB">${esc(t("save"))}</button></div></label>
       <div class="muted small">${esc(t("imageLbl"))}: <span style="word-break:break-all">${esc(st.image || "")}</span></div>
       <div class="muted small">${esc(t("volumesLbl"))}: ${(st.volumes || []).map(esc).join(", ") || "–"}</div></div>
-    <div class="panel stack"><h3>${esc(t("envLbl"))}</h3>${envRows ? `<table class="kv">${envRows}</table>` : `<div class="muted">${esc(t("noEnv"))}</div>`}</div>
     <div class="panel stack danger-zone"><h3>${esc(t("dangerZone"))}</h3><div class="muted small">${esc(t("dangerD"))}</div><button class="btn danger" id="bDel">${esc(t("remove"))}</button></div></div>`);
   $("#bDel").onclick = () => deleteDialog(i);
   $("#nameB").onclick = async () => { try { await api(`/api/instances/${i.id}/name`, { method:"PUT", body:{ name:$("#nameI").value } }); await refresh(); render(); } catch {} };

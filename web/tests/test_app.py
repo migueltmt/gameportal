@@ -317,7 +317,7 @@ def test_schedule_api_and_settings_and_rename(client):
     assert client.put("/api/instances/pz1/schedule", json={"restart_time": "25:99"}).status_code == 422
     assert client.put("/api/instances/pz1/schedule", json={"restart_days": [9]}).status_code == 400
     st = client.get("/api/instances/pz1/settings").json()
-    assert not any("pass" in k.lower() for k in st["env"])
+    assert not any("pass" in k.lower() and v != "********" for k, v in st["env"].items())
     assert client.put("/api/instances/pz1/name", json={"name": "Mi servidor"}).status_code == 200
     assert client.get("/api/instances/pz1").json()["name"] == "Mi servidor"
 
@@ -342,3 +342,44 @@ def test_scheduler_runs_due_jobs(client, monkeypatch):
         t.cancel()
     asyncio.run(go())
     assert ("restart", "pz1") in ran and ("backup", "pz1", 2) in ran and len(ran) == 2
+
+
+def test_config_change_ports_env_recreates_container(client):
+    login(client)
+    _install(client)
+    st = client.get("/api/instances/pz1/settings").json()
+    assert any(v == "********" for v in st["env"].values())  # secrets are masked
+    base = {p["name"]: p["host"] for p in st["ports"]}
+    first = st["ports"][0]["name"]
+    r = client.put("/api/instances/pz1/config", json={"ports": {first: base[first] + 100}, "check_only": True})
+    assert r.status_code == 200 and r.json()["ok"] and r.json()["changed_ports"] == [first]
+    # needs confirmation
+    r = client.put("/api/instances/pz1/config", json={"ports": {first: base[first] + 100}})
+    assert r.status_code == 400
+    n = len(client.calls)
+    r = client.put("/api/instances/pz1/config", json={"ports": {first: base[first] + 100}, "env": {**st["env"], "NEW_VAR": "1"}, "confirm": "pz1"})
+    assert r.status_code == 200, r.text
+    assert [c[0] for c in client.calls[n:]] == ["DELETE", "POST"]
+    inst = client.get("/api/instances/pz1").json()
+    assert {p["name"]: p["host"] for p in inst["ports"]}[first] == base[first] + 100 and inst["status"] == "running"
+    st2 = client.get("/api/instances/pz1/settings").json()
+    assert "NEW_VAR" in st2["env"]
+    # a secret kept masked keeps its stored value
+    from app import db as _db
+    with _db.cur() as c:
+        stored = json.loads(c.execute("SELECT env FROM instances WHERE id='pz1'").fetchone()["env"])
+    assert all(v != "********" for v in stored.values())
+
+
+def test_config_port_conflict_and_bad_env(client):
+    login(client)
+    _install(client, "pz1")
+    st = client.get("/api/instances/pz1/settings").json()
+    assert client.put("/api/instances/pz1/config", json={"env": {"bad name": "x"}, "confirm": "pz1"}).status_code == 400
+    assert client.put("/api/instances/pz1/config", json={"ports": {"nope": 5}, "confirm": "pz1"}).status_code == 400
+    p = st["ports"]
+    if len(p) > 1:  # two of this server's own ports on the same number+proto is a conflict
+        same = {p[1]["name"]: p[0]["host"]} if p[1]["proto"] == p[0]["proto"] else None
+        if same:
+            r = client.put("/api/instances/pz1/config", json={"ports": same, "check_only": True})
+            assert r.json()["ok"] is False

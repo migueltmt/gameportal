@@ -117,3 +117,5 @@ nav button.on{background:#1f2a5e;color:#fff;box-shadow:inset 3px 0 0 var(--coral
 .switch input:checked+.slider{background:var(--teal)}.switch input:checked+.slider:before{transform:translateX(20px)}
 table.kv{width:100%;border-collapse:collapse;font-size:13px}table.kv td{padding:7px 4px;border-bottom:1px solid var(--line);word-break:break-all}table.kv td:first-child{color:var(--mut);width:42%}
 .danger-zone{border-color:rgba(255,93,115,.35)}
+.kvrow{display:grid;grid-template-columns:1fr 1.4fr auto;gap:8px}
+.conf-bar{margin-top:14px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-color:rgba(255,138,76,.35)}

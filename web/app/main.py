@@ -14,7 +14,7 @@ import asyncio
 
 from . import auth, catalog, checks, config, db, installer, portero, rcon, safefs, scheduler
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 
 
 @asynccontextmanager
@@ -237,15 +237,102 @@ class ScheduleIn(BaseModel):
     backup_keep: int = Field(default=7, ge=1, le=60)
 
 
+_SECRET = re.compile(r"pass|secret|token|key", re.I)
+MASK = "********"
+
+
 @app.get("/api/instances/{iid}/settings", dependencies=api_dep)
 def inst_settings(iid: str):
     """Everything editable/inspectable about one server, driven by its template (game-agnostic)."""
     i = _inst(iid)
     t = catalog.load_all().get(i["template"], {})
     return {"template": t.get("id"), "image": t.get("image"), "capabilities": t.get("capabilities", []), "rcon": bool(t.get("rcon")),
-            "env": {k: v for k, v in i["env"].items() if not re.search(r"pass|secret|token|key", k, re.I)},
-            "hidden_env": [k for k in i["env"] if re.search(r"pass|secret|token|key", k, re.I)],
-            "volumes": [v["container"] for v in t.get("volumes", [])], "has_mods": bool(t.get("mods")), "has_world": bool(t.get("world"))}
+            "env": {k: (MASK if _SECRET.search(k) else v) for k, v in i["env"].items()}, "secret_env": [k for k in i["env"] if _SECRET.search(k)],
+            "ports": i["ports"], "volumes": [v["container"] for v in t.get("volumes", [])]}
+
+
+class ConfigIn(BaseModel):
+    ports: dict[str, int] = {}          # port name -> new host port
+    env: dict[str, str] = {}            # full desired env (secrets sent as MASK keep their stored value)
+    check_only: bool = False
+    confirm: str = ""
+
+
+def _container_spec(i: dict, ports: list[dict], env: dict, memory_mb: int, cpus: float, start: bool) -> dict:
+    t = catalog.load_all()[i["template"]]
+    root = config.INSTANCES_DIR / i["id"]
+    return {"instance_id": i["id"], "image": t["image"], "env": env, "ports": ports,
+            "volumes": [{"host": str(root / v["subdir"]), "container": v["container"]} for v in t["volumes"]],
+            "cmd": t.get("cmd") or [], "memory_mb": memory_mb, "cpus": cpus, "stdin_open": "stdin" in t["capabilities"],
+            "working_dir": t.get("working_dir", ""), "user": str(t.get("user", "")), "cap_add": t.get("cap_add", []), "start": start}
+
+
+@app.put("/api/instances/{iid}/config", dependencies=api_dep)
+async def inst_config(iid: str, body: ConfigIn):
+    """Change host ports and/or game variables. The container is recreated (data folders are bind mounts
+    and stay untouched). Port collisions are checked first; a restart happens, so confirmation = instance id."""
+    i = _inst(iid)
+    if i["status"] in ("installing", "queued"):
+        raise HTTPException(409, detail={"error": "busy"})
+    if i["template"] not in catalog.load_all():
+        raise HTTPException(409, detail={"error": "unknown_template"})
+    names = {p["name"] for p in i["ports"]}
+    if set(body.ports) - names:
+        raise HTTPException(400, detail={"error": "unknown_port"})
+    new_ports = [{**p, "host": body.ports.get(p["name"], p["host"])} for p in i["ports"]]
+    if any(not 1 <= p["host"] <= 65535 for p in new_ports):
+        raise HTTPException(400, detail={"error": "bad_port"})
+    env = dict(i["env"]) if not body.env else {}
+    for k, v in body.env.items():
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,63}", k) or len(v) > 4096:
+            raise HTTPException(400, detail={"error": "bad_env", "name": k})
+        env[k] = i["env"].get(k, "") if (v == MASK and k in i["env"]) else v
+    changed = [p for p, o in zip(new_ports, i["ports"]) if p["host"] != o["host"]]
+    conflicts = []
+    if changed:  # unchanged ports are held by this very container, so only changed ones are checked
+        busy = await portero.probe_busy(checks.candidate_ports(changed))
+        conflicts = checks.port_check(changed, exclude_instance=iid, busy=busy)
+        flagged = {c["name"] for c in conflicts}
+        for p in changed:  # collides with another port of this same server
+            if p["name"] not in flagged and any(o["name"] != p["name"] and (o["host"], o["proto"]) == (p["host"], p["proto"]) for o in new_ports):
+                conflicts.append({"name": p["name"], "host": p["host"], "proto": p["proto"], "reason": "duplicate_in_request", "suggestion": None})
+    if body.check_only:
+        return {"ok": not conflicts, "port_conflicts": conflicts, "changed_ports": [p["name"] for p in changed],
+                "env_changed": env != i["env"]}
+    if conflicts:
+        raise HTTPException(409, detail={"error": "conflict", "port_conflicts": conflicts, "ram": {"ok": True}})
+    if body.confirm != iid:
+        raise HTTPException(400, detail={"error": "confirmation_required", "expected": iid})
+    if not changed and env == i["env"]:
+        return {"ok": True, "unchanged": True}
+    was_running = i["status"] == "running"
+    new = _container_spec(i, new_ports, env, i["memory_mb"], i["cpus"], was_running)
+    old = _container_spec(i, i["ports"], i["env"], i["memory_mb"], i["cpus"], was_running)
+    if i["container_id"]:
+        try:
+            await portero.call("DELETE", f"/v1/containers/{i['container_id']}")
+        except portero.PorteroError as e:
+            if e.status != 404:
+                raise
+    try:
+        res = await portero.call("POST", "/v1/containers", new)
+    except portero.PorteroError as e:  # roll back to the previous configuration
+        try:
+            res = await portero.call("POST", "/v1/containers", old)
+            _set_inst(iid, i["ports"], i["env"], "running" if was_running else "stopped", res["id"])
+        except portero.PorteroError:
+            _set_inst(iid, i["ports"], i["env"], "error", None)
+        db.log_event(iid, "config_failed", e.message)
+        raise HTTPException(502, detail={"error": "recreate_failed", "message": e.message, "rolled_back": True})
+    _set_inst(iid, new_ports, env, "running" if was_running else "stopped", res["id"])
+    db.log_event(iid, "config_changed", {"ports": {p["name"]: p["host"] for p in changed}, "env_keys": sorted(env)})
+    return {"ok": True, "status": "running" if was_running else "stopped"}
+
+
+def _set_inst(iid: str, ports: list, env: dict, status: str, cid: str | None) -> None:
+    with db.cur() as c:
+        c.execute("UPDATE instances SET ports=?, env=?, status=?, container_id=? WHERE id=?",
+                  (json.dumps(ports), json.dumps(env), status, cid, iid))
 
 
 class NameIn(BaseModel):
