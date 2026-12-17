@@ -76,12 +76,12 @@ def backups_dir() -> Path:
 
 
 def _name_re(iid: str) -> re.Pattern:
-    return re.compile(rf"^{re.escape(iid)}-\d{{8}}-\d{{6}}(-pre-restore|-pre-delete|-pre-reset|-world)?\.tar\.gz$")
+    return re.compile(rf"^{re.escape(iid)}-\d{{8}}-\d{{6}}(-pre-restore|-pre-delete|-pre-reset|-world|-auto)?\.tar\.gz$")
 
 
 def create_backup(iid: str, kind: str = "", only: list[str] | None = None) -> Path:
     """only: relative paths to include (world backups); default is the whole instance."""
-    assert kind in ("", "-pre-restore", "-pre-delete", "-pre-reset", "-world")
+    assert kind in ("", "-pre-restore", "-pre-delete", "-pre-reset", "-world", "-auto")
     src = root_of(iid)
     dest = backups_dir() / f"{iid}-{time.strftime('%Y%m%d-%H%M%S')}{kind}.tar.gz"
     n = 1

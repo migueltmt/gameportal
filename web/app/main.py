@@ -10,9 +10,11 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import auth, catalog, checks, config, db, installer, portero, rcon, safefs
+import asyncio
 
-VERSION = "0.3.1"
+from . import auth, catalog, checks, config, db, installer, portero, rcon, safefs, scheduler
+
+VERSION = "0.4.0"
 
 
 @asynccontextmanager
@@ -20,7 +22,9 @@ async def lifespan(app: FastAPI):
     if db._conn is None:
         db.init()
     installer.start_worker()
+    sched = asyncio.create_task(scheduler.loop(_sched_restart, _sched_backup))
     yield
+    sched.cancel()
     await installer.stop_worker()
 
 
@@ -200,6 +204,77 @@ async def _action(iid: str, act: str):
         c.execute("UPDATE instances SET status=? WHERE id=?", (status, iid))
     db.log_event(iid, act)
     return {"status": status}
+
+
+async def _sched_restart(iid: str):
+    i = _inst(iid)
+    if not i["container_id"] or i["status"] != "running":
+        return  # only restart servers that are up
+    await portero.call("POST", f"/v1/containers/{i['container_id']}/stop")
+    await portero.call("POST", f"/v1/containers/{i['container_id']}/start")
+    db.log_event(iid, "scheduled_restart")
+
+
+async def _sched_backup(iid: str, keep: int):
+    _inst(iid)
+    p = await asyncio.to_thread(safefs.create_backup, iid, "-auto")
+    db.log_event(iid, "scheduled_backup", p.name)
+    old = [b for b in safefs.list_backups(iid) if b["name"].endswith("-auto.tar.gz")][max(1, keep):]
+    for b in old:
+        try:
+            safefs.delete_backup(iid, b["name"])
+        except Exception:
+            pass
+
+
+class ScheduleIn(BaseModel):
+    restart_on: bool = False
+    restart_time: str = Field(default="04:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    restart_days: list[int] = Field(default=[0, 1, 2, 3, 4, 5, 6], max_length=7)
+    backup_on: bool = False
+    backup_time: str = Field(default="03:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    backup_days: list[int] = Field(default=[0, 1, 2, 3, 4, 5, 6], max_length=7)
+    backup_keep: int = Field(default=7, ge=1, le=60)
+
+
+@app.get("/api/instances/{iid}/settings", dependencies=api_dep)
+def inst_settings(iid: str):
+    """Everything editable/inspectable about one server, driven by its template (game-agnostic)."""
+    i = _inst(iid)
+    t = catalog.load_all().get(i["template"], {})
+    return {"template": t.get("id"), "image": t.get("image"), "capabilities": t.get("capabilities", []), "rcon": bool(t.get("rcon")),
+            "env": {k: v for k, v in i["env"].items() if not re.search(r"pass|secret|token|key", k, re.I)},
+            "hidden_env": [k for k in i["env"] if re.search(r"pass|secret|token|key", k, re.I)],
+            "volumes": [v["container"] for v in t.get("volumes", [])], "has_mods": bool(t.get("mods")), "has_world": bool(t.get("world"))}
+
+
+class NameIn(BaseModel):
+    name: str = Field(min_length=1, max_length=64)
+
+
+@app.put("/api/instances/{iid}/name", dependencies=api_dep)
+def inst_rename(iid: str, body: NameIn):
+    _inst(iid)
+    with db.cur() as c:
+        c.execute("UPDATE instances SET name=? WHERE id=?", (body.name.strip(), iid))
+    db.log_event(iid, "renamed", body.name.strip())
+    return {"ok": True}
+
+
+@app.get("/api/instances/{iid}/schedule", dependencies=api_dep)
+def schedule_get(iid: str):
+    _inst(iid)
+    return scheduler.get(iid)
+
+
+@app.put("/api/instances/{iid}/schedule", dependencies=api_dep)
+def schedule_put(iid: str, body: ScheduleIn):
+    _inst(iid)
+    if any(not 0 <= d <= 6 for d in body.restart_days + body.backup_days):
+        raise HTTPException(400, detail={"error": "bad_days"})
+    scheduler.save(iid, body.model_dump())
+    db.log_event(iid, "schedule_updated", body.model_dump())
+    return scheduler.get(iid)
 
 
 @app.post("/api/instances/{iid}/start", dependencies=api_dep)

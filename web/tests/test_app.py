@@ -298,3 +298,47 @@ def test_world_backup_restore_reset_only_touch_world(client):
     assert client.post(f"/api/instances/pz1/backups/{name}/restore?confirm=pz1").status_code == 200
     assert (root / "data" / "Saves" / "w.bin").read_text() == "v1"
     assert (root / "data" / "keep.txt").read_text() == "changed"  # world restore leaves the rest alone
+
+
+def _install(client, iid="pz1"):
+    jid = client.post("/api/install", json={"template": "project-zomboid", "instance_id": iid}).json()["job_id"]
+    with client.stream("GET", f"/api/jobs/{jid}/events") as s:
+        "".join(s.iter_text())
+
+
+def test_schedule_api_and_settings_and_rename(client):
+    login(client)
+    _install(client)
+    s = client.get("/api/instances/pz1/schedule").json()
+    assert s["restart_on"] is False and s["backup_keep"] == 7
+    r = client.put("/api/instances/pz1/schedule", json={"restart_on": True, "restart_time": "05:30", "restart_days": [0, 2],
+                                                      "backup_on": True, "backup_time": "02:00", "backup_days": [6], "backup_keep": 3})
+    assert r.status_code == 200 and r.json()["restart_days"] == [0, 2] and r.json()["backup_keep"] == 3
+    assert client.put("/api/instances/pz1/schedule", json={"restart_time": "25:99"}).status_code == 422
+    assert client.put("/api/instances/pz1/schedule", json={"restart_days": [9]}).status_code == 400
+    st = client.get("/api/instances/pz1/settings").json()
+    assert not any("pass" in k.lower() for k in st["env"])
+    assert client.put("/api/instances/pz1/name", json={"name": "Mi servidor"}).status_code == 200
+    assert client.get("/api/instances/pz1").json()["name"] == "Mi servidor"
+
+
+def test_scheduler_runs_due_jobs(client, monkeypatch):
+    import asyncio
+    from datetime import datetime
+    from app import scheduler
+    login(client)
+    _install(client)
+    now = datetime.now(scheduler.TZ)
+    client.put("/api/instances/pz1/schedule", json={"restart_on": True, "restart_time": now.strftime("%H:%M"), "restart_days": [now.weekday()],
+                                                  "backup_on": True, "backup_time": now.strftime("%H:%M"), "backup_days": [now.weekday()], "backup_keep": 2})
+    ran = []
+
+    async def rr(iid): ran.append(("restart", iid))
+    async def rb(iid, keep): ran.append(("backup", iid, keep))
+
+    async def go():
+        t = asyncio.create_task(scheduler.loop(rr, rb))
+        await asyncio.sleep(0.3)
+        t.cancel()
+    asyncio.run(go())
+    assert ("restart", "pz1") in ran and ("backup", "pz1", 2) in ran and len(ran) == 2

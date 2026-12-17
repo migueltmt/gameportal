@@ -3,7 +3,10 @@ const I18N = {
   en: {
     setupHint:"First access: choose a password (min. 8 characters).", loginHint:"Sign in to continue.",
     setupBtn:"Create password", loginBtn:"Sign in", badLogin:"Wrong password.", locked:"Too many attempts. Try again in {m} min.",
-    logout:"Log out", noInst:"No instances yet", dashboard:"Dashboard", catalog:"Catalog", myServers:"Installed servers", modify:"Modify", back:"All servers", manageMore:"Also manage:", addGame:"Add another game", players:"Players", mods:"Mods",
+    logout:"Log out", noInst:"No instances yet", dashboard:"Dashboard", catalog:"Catalog", modTitle:"Modify server", tabGeneral:"General", tabSchedule:"Schedule", tabBackups:"Backups", tabConsole:"Console", tabFiles:"Config files", tabMods:"Mods", tabWorld:"World",
+    restartNow:"Restart now", restarting:"Restarting…", renameLbl:"Server name", save:"Save", saved:"Saved ✓", details:"Server details", imageLbl:"Image", envLbl:"Settings (environment)", hiddenEnv:"hidden (sensitive)", noEnv:"No extra settings.", volumesLbl:"Data folders",
+    schedRestart:"Scheduled restart", schedRestartD:"Restarts the server automatically (only if it is running).", schedBackup:"Scheduled backup", schedBackupD:"Creates an automatic backup and keeps the latest ones.", at:"At", daysLbl:"Days", keepLbl:"Keep last", tzLbl:"Time zone", enabled:"Enabled", disabled:"Off",
+    d0:"Mon", d1:"Tue", d2:"Wed", d3:"Thu", d4:"Fri", d5:"Sat", d6:"Sun", backupNow:"Back up now", rconLive:"Send command", dangerZone:"Danger zone", dangerD:"Deleting asks for confirmation and removes the container.", autoRefresh:"Auto-refresh", myServers:"Installed servers", modify:"Modify", back:"All servers", manageMore:"Also manage:", addGame:"Add another game", players:"Players", mods:"Mods",
     server:"Server", world:"World", problems:"Problems", console:"Console & logs", files:"Files", backups:"Backups",
     soon:"Coming soon.", status:"Status", online:"Online", offline:"Offline", installing:"Installing", error:"Error",
     ram:"RAM", cpu:"CPU cores", cpuUse:"CPU usage", ramUse:"Memory in use", net:"Network", resources:"Server resources", live:"Live",  ports:"Ports", start:"Start", stop:"Stop", remove:"Delete", apply:"Apply",
@@ -31,7 +34,10 @@ const I18N = {
   es: {
     setupHint:"Primer acceso: elige una contraseña (mín. 8 caracteres).", loginHint:"Inicia sesión para continuar.",
     setupBtn:"Crear contraseña", loginBtn:"Entrar", badLogin:"Contraseña incorrecta.", locked:"Demasiados intentos. Reintenta en {m} min.",
-    logout:"Cerrar sesión", noInst:"Aún no hay instancias", dashboard:"Panel", catalog:"Catálogo", myServers:"Servidores instalados", modify:"Modificar", back:"Todos los servidores", manageMore:"También puedes gestionar:", addGame:"Agregar otro juego", players:"Jugadores", mods:"Mods",
+    logout:"Cerrar sesión", noInst:"Aún no hay instancias", dashboard:"Panel", catalog:"Catálogo", modTitle:"Modificar servidor", tabGeneral:"General", tabSchedule:"Programación", tabBackups:"Respaldos", tabConsole:"Consola", tabFiles:"Archivos de config", tabMods:"Mods", tabWorld:"Mundo",
+    restartNow:"Reiniciar ahora", restarting:"Reiniciando…", renameLbl:"Nombre del servidor", save:"Guardar", saved:"Guardado ✓", details:"Detalles del servidor", imageLbl:"Imagen", envLbl:"Ajustes (variables)", hiddenEnv:"oculto (sensible)", noEnv:"Sin ajustes extra.", volumesLbl:"Carpetas de datos",
+    schedRestart:"Reinicio programado", schedRestartD:"Reinicia el servidor automáticamente (solo si está encendido).", schedBackup:"Respaldo programado", schedBackupD:"Crea un respaldo automático y conserva los últimos.", at:"A las", daysLbl:"Días", keepLbl:"Conservar últimos", tzLbl:"Zona horaria", enabled:"Activado", disabled:"Apagado",
+    d0:"Lun", d1:"Mar", d2:"Mié", d3:"Jue", d4:"Vie", d5:"Sáb", d6:"Dom", backupNow:"Respaldar ahora", rconLive:"Enviar comando", dangerZone:"Zona de peligro", dangerD:"Eliminar pide confirmación y borra el contenedor.", autoRefresh:"Auto-actualizar", myServers:"Servidores instalados", modify:"Modificar", back:"Todos los servidores", manageMore:"También puedes gestionar:", addGame:"Agregar otro juego", players:"Jugadores", mods:"Mods",
     server:"Servidor", world:"Mundo", problems:"Problemas", console:"Consola y logs", files:"Archivos", backups:"Respaldos",
     soon:"Próximamente.", status:"Estado", online:"En línea", offline:"Apagado", installing:"Instalando", error:"Error",
     ram:"RAM", cpu:"Núcleos CPU", cpuUse:"Uso de CPU", ramUse:"Memoria en uso", net:"Red", resources:"Recursos del servidor", live:"En vivo",  ports:"Puertos", start:"Iniciar", stop:"Detener", remove:"Eliminar", apply:"Aplicar",
@@ -61,7 +67,7 @@ let lang = localStorage.getItem("gp_lang") || ((navigator.language || "es").slic
 const t = (k, v={}) => (I18N[lang][k] ?? k).replace(/\{(\w+)\}/g, (_, n) => v[n]);
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const state = { detail:false, tab:"dashboard", instances:[], current:null, catalog:[], sys:null, configured:false };
+const state = { detail:false, mtab:"general", tab:"dashboard", instances:[], current:null, catalog:[], sys:null, configured:false };
 const ICONS = {
   dashboard:'<rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/>',
   catalog:'<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>',
@@ -129,6 +135,7 @@ async function refresh() {
   if (!state.instances.find(i => i.id === state.current)) state.current = state.instances[0]?.id || null;
 }
 async function render() {
+  clearInterval(consoleTimer);
   renderShell();
   const m = $("#main");
   if (state.tab === "dashboard") return dashboard(m);
@@ -162,20 +169,75 @@ async function dashboard(m) {
   if (i && !state.detail) { clearInterval(liveTimer); return serverList(m); }
   if (!i) { m.innerHTML = `<div class="panel hero"><div><h2>${esc(t("dashboard"))}</h2><div class="sub">${esc(t("noInst"))}</div></div><button class="btn primary" id="go">${esc(t("catalog"))} →</button></div>`;
     $("#go").onclick = () => { state.tab = "catalog"; render(); }; return; }
+  return modifyView(m, i);
+}
+/* ---------- Modify server: everything about ONE server, tabs driven by its template ---------- */
+let consoleTimer = null;
+async function modifyView(m, i) {
+  clearInterval(consoleTimer);
+  const st = await api(`/api/instances/${i.id}/settings`).catch(() => ({ env:{}, hidden_env:[], volumes:[], capabilities:[] }));
+  const caps = i.capabilities || [];
+  const tabs = [["general","tabGeneral","M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"],["schedule","tabSchedule","M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z"],["backups","tabBackups","M12 3v12m0 0l-4-4m4 4l4-4M4 20h16"],["console","tabConsole","M4 5h16v14H4zM8 10l3 2-3 2M13 15h4"],["files","tabFiles","M3 6h7l2 2h9v11H3z"]]
+    .concat(caps.includes("mods") ? [["mods","tabMods","M10 3h4v4h4v4h-4v4h-4v-4H6V7h4z"]] : []).concat(caps.includes("world") ? [["world","tabWorld","M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18"]] : []);
+  if (!tabs.find(x => x[0] === state.mtab)) state.mtab = "general";
+  const running = i.status === "running";
+  m.innerHTML = `<button class="btn" id="bBack" style="margin-bottom:12px">← ${esc(t("back"))}</button>
+  <div class="panel hero ${running ? "live" : ""}">
+    <div><div class="row"><span class="dot ${stDot(i.status)}"></span><span class="muted">${esc(stLabel(i.status))}</span><span class="tag">${esc(t("modTitle"))}</span></div>
+      <h2>${esc(i.name)}</h2><div class="sub">${esc(i.id)} · ${i.ports.map(p => p.host + "/" + p.proto).join("  ")}</div></div>
+    <div class="row">
+      <button class="btn primary" id="bStart" ${running ? "disabled" : ""}>${esc(t("start"))}</button>
+      <button class="btn" id="bRestart" ${running ? "" : "disabled"}>${esc(t("restartNow"))}</button>
+      <button class="btn" id="bStop" ${running ? "" : "disabled"}>${esc(t("stop"))}</button>
+    </div></div>
+  <div class="mtabs">${tabs.map(([k, l, ic]) => `<button data-mt="${k}" class="${state.mtab === k ? "on" : ""}"><svg viewBox="0 0 24 24">${ic.startsWith("M") ? `<path d="${ic}"/>` : ic}</svg>${esc(t(l))}</button>`).join("")}</div>
+  <div id="mtab" class="mtab"></div>`;
+  $("#bBack").onclick = () => { state.detail = false; render(); };
+  $("#bStart").onclick = () => act(i.id, "start"); $("#bStop").onclick = () => act(i.id, "stop");
+  $("#bRestart").onclick = async () => { $("#bRestart").textContent = t("restarting"); $("#bRestart").disabled = true; try { await api(`/api/instances/${i.id}/stop`, { method:"POST" }); await api(`/api/instances/${i.id}/start`, { method:"POST" }); } catch {} await refresh(); render(); };
+  m.querySelectorAll("[data-mt]").forEach(b => b.onclick = () => { state.mtab = b.dataset.mt; clearInterval(liveTimer); render(); });
+  const box = $("#mtab"), tab = state.mtab;
+  if (tab === "general") return generalTab(box, i, st);
+  if (tab === "schedule") return scheduleTab(box, i);
+  if (tab === "backups") return backupsView(box);
+  if (tab === "console") return consoleTab(box, i);
+  if (tab === "files") return filesView(box);
+  if (tab === "mods") return modsView(box);
+  if (tab === "world") return worldView(box);
+}
+async function scheduleTab(m, i) {
+  const s = await api(`/api/instances/${i.id}/schedule`);
+  const days = k => [0,1,2,3,4,5,6].map(d => `<button type="button" class="day ${s[k + "_days"].includes(d) ? "on" : ""}" data-k="${k}" data-d="${d}">${esc(t("d" + d))}</button>`).join("");
+  const card = (k, title, desc, extra) => `<div class="panel sched"><div class="row between"><div><h3 style="margin:0">${esc(t(title))}</h3><div class="muted small">${esc(t(desc))}</div></div>
+      <label class="switch"><input type="checkbox" id="${k}On" ${s[k + "_on"] ? "checked" : ""}><span class="slider"></span></label></div>
+    <div class="row" style="margin-top:14px;gap:18px;align-items:flex-end"><label style="width:130px"><span>${esc(t("at"))}</span><input type="time" id="${k}T" value="${s[k + "_time"]}"></label>${extra}</div>
+    <div style="margin-top:12px"><div class="muted small" style="margin-bottom:6px">${esc(t("daysLbl"))}</div><div class="days">${days(k)}</div></div></div>`;
+  m.innerHTML = `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))">
+    ${card("restart", "schedRestart", "schedRestartD", "")}
+    ${card("backup", "schedBackup", "schedBackupD", `<label style="width:150px"><span>${esc(t("keepLbl"))}</span><input type="number" id="keepN" min="1" max="60" value="${s.backup_keep}"></label>`)}</div>
+    <div class="row" style="margin-top:16px"><button class="btn primary" id="sSave">${esc(t("save"))}</button><span class="muted small" id="sMsg"></span><span class="muted small" style="margin-left:auto">${esc(t("tzLbl"))}: ${esc(s.tz)}</span></div>`;
+  m.querySelectorAll(".day").forEach(b => b.onclick = () => { const k = b.dataset.k, d = +b.dataset.d; s[k + "_days"] = s[k + "_days"].includes(d) ? s[k + "_days"].filter(x => x !== d) : [...s[k + "_days"], d]; b.classList.toggle("on"); });
+  $("#sSave").onclick = async () => {
+    try { await api(`/api/instances/${i.id}/schedule`, { method:"PUT", body:{ restart_on:$("#restartOn").checked, restart_time:$("#restartT").value || "04:00", restart_days:s.restart_days,
+      backup_on:$("#backupOn").checked, backup_time:$("#backupT").value || "03:00", backup_days:s.backup_days, backup_keep:+$("#keepN").value || 7 } }); $("#sMsg").textContent = t("saved"); }
+    catch { $("#sMsg").textContent = "error"; }
+  };
+}
+async function consoleTab(m, i) {
+  m.innerHTML = `<div class="panel stack"><div class="row between"><h3 style="margin:0">${esc(t("console"))} · ${esc(i.name)}</h3><div class="row"><span class="chip"><span class="dot on"></span>${esc(t("autoRefresh"))}</span><button class="btn" id="rf">${esc(t("refresh"))}</button></div></div>
+    <pre class="logs" id="logs" style="max-height:52vh;min-height:300px"></pre>
+    ${i.rcon ? `<div class="rc-in"><input id="cmd" placeholder="${esc(t("command"))}"><button class="btn primary" id="run">${esc(t("rconLive"))}</button></div>` : ""}</div>`;
+  const load = async () => { if (!$("#logs")) { clearInterval(consoleTimer); return; } const el = $("#logs"), atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+    try { const r = await api(`/api/instances/${i.id}/logs?tail=300`); el.textContent = r.logs || t("logsEmpty"); } catch { el.textContent = t("logsEmpty"); } if (atEnd) el.scrollTop = 1e9; };
+  $("#rf").onclick = load; await load(); $("#logs").scrollTop = 1e9; consoleTimer = setInterval(load, 4000);
+  if (i.rcon) { const go = async () => { const c = $("#cmd").value.trim(); if (!c) return; try { await api(`/api/instances/${i.id}/rcon`, { method:"POST", body:{ command:c } }); } catch (e) { alert(rconMsg(e)); } $("#cmd").value = ""; setTimeout(load, 600); };
+    $("#run").onclick = go; $("#cmd").onkeydown = e => { if (e.key === "Enter") go(); }; }
+}
+async function generalTab(m, i, st = { env:{}, hidden_env:[], volumes:[] }) {
   const hist = (await api("/api/history?limit=30")).filter(h => h.instance_id === i.id).slice(0, 8);
   const running = i.status === "running";
   const pct = Math.min(100, Math.round(i.memory_mb * 100 / Math.max(state.sys.safe_budget_mb, 1)));
   m.innerHTML = `
-  <button class="btn" id="bBack" style="margin-bottom:12px">← ${esc(t("back"))}</button>
-  <div class="panel hero ${running ? "live" : ""}">
-    <div><div class="row"><span class="dot ${stDot(i.status)}"></span><span class="muted">${esc(stLabel(i.status))}</span></div>
-      <h2>${esc(i.name)}</h2><div class="sub">${esc(i.id)} · ${i.ports.map(p => p.host + "/" + p.proto).join("  ")}</div></div>
-    <div class="row">
-      <button class="btn primary" id="bStart" ${running ? "disabled" : ""}>${esc(t("start"))}</button>
-      <button class="btn" id="bStop" ${running ? "" : "disabled"}>${esc(t("stop"))}</button>
-      <button class="btn danger" id="bDel">${esc(t("remove"))}</button>
-    </div>
-  </div>
   <div class="grid kpis" style="margin-top:14px">
     ${[["cpuUse","k-cpu","var(--coral)"],["ramUse","k-ram","var(--teal)"],["net","k-net","#60a5fa"],["ports","k-ports","#a78bfa"]].map(([l,id,c]) => `<div class="panel kpi"><div class="l">${esc(t(l))}</div><div class="v" id="${id}">${id==="k-ports" ? i.ports.length : "–"}</div>${id==="k-ports" ? `<div class="muted small">${i.ports.map(p => p.host + "/" + p.proto).join(" · ")}</div>` : `<svg class="spark" viewBox="0 0 120 36" preserveAspectRatio="none"><polyline id="${id}-p" points="" fill="none" stroke="${c}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`}</div>`).join("")}
   </div>
@@ -190,18 +252,23 @@ async function dashboard(m) {
       <ul class="act">${hist.length ? hist.map(h => `<li><span class="muted small">${new Date(h.ts * 1000).toLocaleString()}</span><br>${esc(h.event)}</li>`).join("") : `<li class="muted">${esc(t("noActivity"))}</li>`}</ul></div>
   </div>
   <div class="dock"><span><span class="dot ${running ? "on" : ""}"></span>${esc(t("container"))}: ${esc(running ? t("running") : t("notRunning"))}</span>
-    <span>RCON/Query</span><span>${esc(t("backups"))}</span></div>
-  <div class="row" style="margin-top:14px"><span class="muted small">${esc(t("manageMore"))}</span>${["server","mods","world","files","backups","console"].filter(k => k === "server" || k === "files" || k === "backups" || k === "console" || i.capabilities.includes(k)).map(k => `<button class="btn" data-go="${k}">${esc(t(k))}</button>`).join("")}</div>`;
-  m.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { state.tab = b.dataset.go; render(); });
+    <span>RCON/Query</span><span>${esc(t("backups"))}</span></div>`;
   $("#ramR").oninput = e => $("#ramV").textContent = e.target.value;
   $("#cpuR").oninput = e => $("#cpuV").textContent = e.target.value;
-  $("#bStart").onclick = () => act(i.id, "start"); $("#bStop").onclick = () => act(i.id, "stop");
   $("#bRes").onclick = async () => {
     try { await api(`/api/instances/${i.id}/resources`, { method:"POST", body:{ memory_mb:+$("#ramR").value, cpus:+$("#cpuR").value } }); $("#resErr").textContent = ""; await refresh(); render(); }
     catch (e) { const r = e.data?.detail?.ram; $("#resErr").textContent = r ? t("ramConflict", { f:r.free_budget_mb, r:state.sys.reserved_mb }) : "error"; }
   };
+  const envRows = Object.entries(st.env || {}).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("") + (st.hidden_env || []).map(k => `<tr><td>${esc(k)}</td><td class="muted">${esc(t("hiddenEnv"))}</td></tr>`).join("");
+  m.insertAdjacentHTML("beforeend", `<div class="grid" style="margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+    <div class="panel stack"><h3>${esc(t("details"))}</h3>
+      <label><span>${esc(t("renameLbl"))}</span><div class="rc-in"><input id="nameI" value="${esc(i.name)}"><button class="btn" id="nameB">${esc(t("save"))}</button></div></label>
+      <div class="muted small">${esc(t("imageLbl"))}: <span style="word-break:break-all">${esc(st.image || "")}</span></div>
+      <div class="muted small">${esc(t("volumesLbl"))}: ${(st.volumes || []).map(esc).join(", ") || "–"}</div></div>
+    <div class="panel stack"><h3>${esc(t("envLbl"))}</h3>${envRows ? `<table class="kv">${envRows}</table>` : `<div class="muted">${esc(t("noEnv"))}</div>`}</div>
+    <div class="panel stack danger-zone"><h3>${esc(t("dangerZone"))}</h3><div class="muted small">${esc(t("dangerD"))}</div><button class="btn danger" id="bDel">${esc(t("remove"))}</button></div></div>`);
   $("#bDel").onclick = () => deleteDialog(i);
-  $("#bBack").onclick = () => { state.detail = false; render(); };
+  $("#nameB").onclick = async () => { try { await api(`/api/instances/${i.id}/name`, { method:"PUT", body:{ name:$("#nameI").value } }); await refresh(); render(); } catch {} };
   startLive(i, running);
 }
 /* live stats: sparklines fed by docker stats (polled while the dashboard is open) */

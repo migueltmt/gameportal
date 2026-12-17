@@ -33,6 +33,7 @@ services:
       RCON_HOST: host.docker.internal
       PUBLIC_HOST: ${PUBLIC_HOST:-}   # e.g. 192.168.10.64, shown in the Server screen
       PORT_PROBE: portero   # probe host ports through the portero (host network namespace)
+      TZ: ${TZ:-America/New_York}   # schedules (restart/backup) use this time zone
     ports:
       - "8095:8095"      # LAN / authenticated tunnel only
     volumes:

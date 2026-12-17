@@ -18,6 +18,11 @@ CREATE TABLE IF NOT EXISTS instances (
   id TEXT PRIMARY KEY, template TEXT NOT NULL, name TEXT NOT NULL,
   status TEXT NOT NULL, ports TEXT NOT NULL, memory_mb INTEGER NOT NULL,
   cpus REAL NOT NULL, container_id TEXT, created_at REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS schedules (
+  instance_id TEXT PRIMARY KEY, restart_on INTEGER NOT NULL DEFAULT 0, restart_time TEXT NOT NULL DEFAULT '04:00',
+  restart_days TEXT NOT NULL DEFAULT '0,1,2,3,4,5,6', backup_on INTEGER NOT NULL DEFAULT 0, backup_time TEXT NOT NULL DEFAULT '03:00',
+  backup_days TEXT NOT NULL DEFAULT '0,1,2,3,4,5,6', backup_keep INTEGER NOT NULL DEFAULT 7,
+  last_restart TEXT NOT NULL DEFAULT '', last_backup TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS history (
   id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL NOT NULL, instance_id TEXT, event TEXT NOT NULL, detail TEXT);
 """
