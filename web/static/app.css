@@ -122,3 +122,4 @@ table.kv{width:100%;border-collapse:collapse;font-size:13px}table.kv td{padding:
 .chip.pc{color:var(--text);gap:6px}.chip.pc b{color:var(--teal)}.chip.pc svg{color:var(--mut)}
 .gsgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px 18px}
 .switchrow{display:flex;align-items:center;justify-content:space-between;gap:12px;background:rgba(5,8,20,.35);border:1px solid var(--line);border-radius:12px;padding:10px 14px;color:var(--text);font-size:14px}
+.mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:12px;word-break:break-all}.gsall{border-top:1px solid var(--line);padding-top:16px}

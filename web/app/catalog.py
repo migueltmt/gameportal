@@ -54,7 +54,10 @@ def validate_template(t: dict, source: str = "") -> dict:
         need(st["source"] in ("file", "env"), "bad settings source")
         if st["source"] == "file":
             need(bool(st.get("file")) and ".." not in str(st["file"]) and not str(st["file"]).startswith("/"), "bad settings file")
-        need(isinstance(st.get("fields"), list) and st["fields"], "settings needs fields")
+        st.setdefault("fields", [])
+        st.setdefault("format", "keyvalue")
+        need(st["format"] in ("keyvalue", "shellvars", "xmlprops", "json"), "bad settings format")
+        need(isinstance(st["fields"], list) and (st["fields"] or st["source"] == "file"), "settings needs fields")
         for f in st["fields"]:
             need(bool(f.get("key")) and re.fullmatch(r"[A-Za-z0-9_.\-]+", str(f["key"])) is not None, "bad settings key")
             f.setdefault("type", "text")
@@ -86,6 +89,17 @@ def validate_template(t: dict, source: str = "") -> dict:
     return t
 
 
+def _linuxgsm_settings(t: dict) -> None:
+    """LinuxGSM games all keep their launcher settings in lgsm/config-lgsm/<code>server/<code>server.cfg (shell vars):
+    expose them through the generic editor (every key found in the file is editable)."""
+    code = str(t["image"]).rsplit(":", 1)[-1]
+    if t.get("source") == "linuxgsm" and not t.get("settings") and re.fullmatch(r"[a-z0-9]+", code):
+        t["settings"] = {"source": "file", "format": "shellvars", "file": f"{(t['volumes'] or [{'subdir': 'data'}])[0]['subdir']}/lgsm/config-lgsm/{code}server/{code}server.cfg",
+                         "fields": [], "requires_stopped": False}
+        if "settings" not in t["capabilities"]:
+            t["capabilities"].append("settings")
+
+
 @lru_cache(maxsize=1)
 def load_all() -> dict[str, dict]:
     out: dict[str, dict] = {}
@@ -99,6 +113,7 @@ def load_all() -> dict[str, dict]:
             except (TemplateError, yaml.YAMLError):
                 continue
             t["tier"] = tier
+            _linuxgsm_settings(t)
             out.setdefault(t["id"], t)
     return out
 

@@ -28,3 +28,33 @@ cap_add:
 world:
   paths:
   - data/saves
+settings:
+  file: data/config/server-settings.json
+  format: json
+  fields:
+  - key: name
+    type: text
+    label: {en: Server name, es: Nombre del servidor}
+    default: 'Factorio Server'
+  - key: description
+    type: text
+    label: {en: Description, es: Descripción}
+    default: ''
+  - key: max_players
+    type: number
+    label: {en: Max players (0 = unlimited), es: Máx. jugadores (0 = sin límite)}
+    min: 0
+    max: 1000
+    default: '0'
+  - key: game_password
+    type: password
+    label: {en: Join password, es: Contraseña para entrar}
+    default: ''
+  - key: visibility.public
+    type: bool
+    label: {en: Public in the server list, es: Público en la lista de servidores}
+    default: 'false'
+  - key: auto_pause
+    type: bool
+    label: {en: Pause when nobody is online, es: Pausar sin jugadores}
+    default: 'true'

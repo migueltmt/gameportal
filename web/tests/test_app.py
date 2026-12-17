@@ -257,7 +257,7 @@ def _installed(client, iid="pz1"):
 def test_mods_edit_generic_ini_list(client):
     login(client)
     root = _installed(client)
-    (root / "data" / "Server").mkdir(parents=True)
+    (root / "data" / "Server").mkdir(parents=True, exist_ok=True)
     ini = root / "data" / "Server" / "servertest.ini"
     ini.write_text("PVP=false\nMods=a;b\nPublic=true\n")
     r = client.get("/api/instances/pz1/mods").json()
@@ -282,7 +282,7 @@ def test_games_without_feature_get_409(client):
 def test_world_backup_restore_reset_only_touch_world(client):
     login(client)
     root = _installed(client)
-    (root / "data" / "Saves").mkdir(parents=True)
+    (root / "data" / "Saves").mkdir(parents=True, exist_ok=True)
     (root / "data" / "Saves" / "w.bin").write_text("v1")
     (root / "data" / "keep.txt").write_text("keep")
     assert client.get("/api/instances/pz1/world").json()["paths"][0]["size"] == 2
@@ -459,3 +459,36 @@ def test_game_settings_env_source_via_config(client):
     from app import db as _db
     with _db.cur() as c:
         assert json.loads(c.execute("SELECT env FROM instances WHERE id='vh1'").fetchone()["env"])["SERVER_PASS"] == "changeme-please"
+
+
+def test_game_settings_extra_keys_json_xml_shell(client):
+    login(client)
+    for tpl, iid in (("factorio", "fa1"), ("7-days-to-die", "sd1"), ("lgsm-mc", "lg1")):
+        jid = client.post("/api/install", json={"template": tpl, "instance_id": iid, "port_overrides": {}}).json().get("job_id")
+        if jid:
+            with client.stream("GET", f"/api/jobs/{jid}/events") as s:
+                "".join(s.iter_text())
+    base = config.INSTANCES_DIR
+    (base / "fa1/data/config").mkdir(parents=True, exist_ok=True)
+    (base / "fa1/data/config/server-settings.json").write_text('{"name":"F","max_players":0,"visibility":{"public":false},"autosave_interval":10,"admins":["x"]}')
+    g = client.get("/api/instances/fa1/gamesettings").json()
+    assert g["format"] == "json" and g["values"]["visibility.public"] == "false"
+    assert {e["key"] for e in g["extra"]} == {"autosave_interval"}  # curated keys excluded, lists skipped
+    assert client.put("/api/instances/fa1/gamesettings", json={"values": {"autosave_interval": "5", "visibility.public": "true", "name": "G"}}).status_code == 200
+    import json as _j
+    d = _j.loads((base / "fa1/data/config/server-settings.json").read_text())
+    assert d["autosave_interval"] == 5 and d["visibility"]["public"] is True and d["name"] == "G" and d["admins"] == ["x"]
+    assert client.put("/api/instances/fa1/gamesettings", json={"values": {"autosave_interval": "abc"}}).status_code == 400
+    assert client.put("/api/instances/fa1/gamesettings", json={"values": {"made_up": "1"}}).status_code == 400
+    (base / "sd1/serverfiles").mkdir(parents=True, exist_ok=True)
+    (base / "sd1/serverfiles/sdtdserver.xml").write_text('<ServerSettings>\n<property name="ServerName" value="A"/>\n<property name="LootRespawnDays" value="7"/>\n</ServerSettings>')
+    g = client.get("/api/instances/sd1/gamesettings").json()
+    assert [e["key"] for e in g["extra"]] == ["LootRespawnDays"] and g["extra"][0]["type"] == "number"
+    assert client.put("/api/instances/sd1/gamesettings", json={"values": {"LootRespawnDays": "30"}}).status_code == 200
+    assert 'name="LootRespawnDays" value="30"' in (base / "sd1/serverfiles/sdtdserver.xml").read_text()
+    (base / "lg1/data/lgsm/config-lgsm/mcserver").mkdir(parents=True, exist_ok=True)
+    (base / "lg1/data/lgsm/config-lgsm/mcserver/mcserver.cfg").write_text('# c\nmaxplayers="16"\nservername="S"\nstartparameters="${x}"\n')
+    g = client.get("/api/instances/lg1/gamesettings").json()
+    assert {e["key"] for e in g["extra"]} == {"maxplayers", "servername"}
+    assert client.put("/api/instances/lg1/gamesettings", json={"values": {"maxplayers": "20"}}).status_code == 200
+    assert 'maxplayers="20"' in (base / "lg1/data/lgsm/config-lgsm/mcserver/mcserver.cfg").read_text()

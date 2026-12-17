@@ -14,7 +14,7 @@ import asyncio
 
 from . import auth, catalog, checks, config, db, installer, portero, query, rcon, safefs, scheduler
 
-VERSION = "0.8.0"
+VERSION = "0.9.0"
 
 
 @asynccontextmanager
@@ -698,7 +698,7 @@ def gamesettings_get(iid: str):
         vals = {f["key"]: (MASK if (f["type"] == "password" or _SECRET.search(f["key"])) and i["env"].get(f["key"]) else i["env"].get(f["key"], str(f.get("default", ""))))
                 for f in spec["fields"]}
         return {**base, "exists": True, "values": vals}
-    return {**base, **safefs.read_settings(iid, spec)}
+    return {**base, "format": spec.get("format", "keyvalue"), **safefs.read_settings(iid, spec)}
 
 
 class SettingsIn(BaseModel):

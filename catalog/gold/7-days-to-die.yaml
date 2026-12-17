@@ -45,3 +45,50 @@ cap_add:
 world:
   paths:
   - saves
+settings:
+  file: serverfiles/sdtdserver.xml
+  format: xmlprops
+  fields:
+  - key: ServerName
+    type: text
+    label: {en: Server name, es: Nombre del servidor}
+    default: '7DTD Server'
+  - key: ServerDescription
+    type: text
+    label: {en: Description, es: Descripción}
+    default: ''
+  - key: ServerPassword
+    type: password
+    label: {en: Join password, es: Contraseña para entrar}
+    default: ''
+  - key: ServerMaxPlayerCount
+    type: number
+    label: {en: Max players, es: Máx. jugadores}
+    min: 1
+    max: 64
+    default: '8'
+  - key: GameDifficulty
+    type: select
+    label: {en: Difficulty (0 easiest - 5 hardest), es: Dificultad (0 más fácil - 5 más difícil)}
+    options: ['0', '1', '2', '3', '4', '5']
+    default: '2'
+  - key: GameWorld
+    type: text
+    label: {en: World (Navezgane, RWG…), es: Mundo (Navezgane, RWG…)}
+    default: 'Navezgane'
+  - key: GameName
+    type: text
+    label: {en: Save name, es: Nombre de la partida}
+    default: 'My Game'
+  - key: DayNightLength
+    type: number
+    label: {en: Day length (real minutes), es: Duración del día (minutos reales)}
+    min: 10
+    max: 240
+    default: '60'
+  - key: BloodMoonFrequency
+    type: number
+    label: {en: Blood moon every N days (0 = never), es: Luna de sangre cada N días (0 = nunca)}
+    min: 0
+    max: 100
+    default: '7'
