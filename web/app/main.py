@@ -543,9 +543,17 @@ def file_write(iid: str, body: FileIn):
 def index():
     f = config.STATIC_DIR / "index.html"
     if f.exists():
-        return FileResponse(f)
+        return FileResponse(f, headers={"Cache-Control": "no-cache"})
     return {"app": "GamePortal", "version": VERSION}
 
 
 if config.STATIC_DIR.is_dir():
     app.mount("/static", StaticFiles(directory=config.STATIC_DIR), name="static")
+
+
+@app.middleware("http")
+async def _no_stale_ui(request, call_next):
+    res = await call_next(request)
+    if request.url.path.startswith("/static/"):
+        res.headers["Cache-Control"] = "no-cache"  # always revalidate so UI updates show up
+    return res
