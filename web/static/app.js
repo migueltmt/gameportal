@@ -3,7 +3,7 @@ const I18N = {
   en: {
     setupHint:"First access: choose a password (min. 8 characters).", loginHint:"Sign in to continue.",
     setupBtn:"Create password", loginBtn:"Sign in", badLogin:"Wrong password.", locked:"Too many attempts. Try again in {m} min.",
-    logout:"Log out", noInst:"No instances yet", dashboard:"Dashboard", catalog:"Catalog", players:"Players", mods:"Mods",
+    logout:"Log out", noInst:"No instances yet", dashboard:"Dashboard", catalog:"Catalog", myServers:"Installed servers", modify:"Modify", back:"All servers", manageMore:"Also manage:", addGame:"Add another game", players:"Players", mods:"Mods",
     server:"Server", world:"World", problems:"Problems", console:"Console & logs", files:"Files", backups:"Backups",
     soon:"Coming soon.", status:"Status", online:"Online", offline:"Offline", installing:"Installing", error:"Error",
     ram:"RAM", cpu:"CPU cores", cpuUse:"CPU usage", ramUse:"Memory in use", net:"Network", resources:"Server resources", live:"Live",  ports:"Ports", start:"Start", stop:"Stop", remove:"Delete", apply:"Apply",
@@ -31,7 +31,7 @@ const I18N = {
   es: {
     setupHint:"Primer acceso: elige una contraseña (mín. 8 caracteres).", loginHint:"Inicia sesión para continuar.",
     setupBtn:"Crear contraseña", loginBtn:"Entrar", badLogin:"Contraseña incorrecta.", locked:"Demasiados intentos. Reintenta en {m} min.",
-    logout:"Cerrar sesión", noInst:"Aún no hay instancias", dashboard:"Panel", catalog:"Catálogo", players:"Jugadores", mods:"Mods",
+    logout:"Cerrar sesión", noInst:"Aún no hay instancias", dashboard:"Panel", catalog:"Catálogo", myServers:"Servidores instalados", modify:"Modificar", back:"Todos los servidores", manageMore:"También puedes gestionar:", addGame:"Agregar otro juego", players:"Jugadores", mods:"Mods",
     server:"Servidor", world:"Mundo", problems:"Problemas", console:"Consola y logs", files:"Archivos", backups:"Respaldos",
     soon:"Próximamente.", status:"Estado", online:"En línea", offline:"Apagado", installing:"Instalando", error:"Error",
     ram:"RAM", cpu:"Núcleos CPU", cpuUse:"Uso de CPU", ramUse:"Memoria en uso", net:"Red", resources:"Recursos del servidor", live:"En vivo",  ports:"Puertos", start:"Iniciar", stop:"Detener", remove:"Eliminar", apply:"Aplicar",
@@ -61,7 +61,7 @@ let lang = localStorage.getItem("gp_lang") || ((navigator.language || "es").slic
 const t = (k, v={}) => (I18N[lang][k] ?? k).replace(/\{(\w+)\}/g, (_, n) => v[n]);
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const state = { tab:"dashboard", instances:[], current:null, catalog:[], sys:null, configured:false };
+const state = { detail:false, tab:"dashboard", instances:[], current:null, catalog:[], sys:null, configured:false };
 const ICONS = {
   dashboard:'<rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/>',
   catalog:'<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>',
@@ -112,7 +112,7 @@ function renderShell() {
   const tabOn = k => k === "players" ? (!ci0 || ci0.rcon) : (k === "mods" || k === "world") ? (!!ci0 && ci0.capabilities.includes(k)) : true;
   if (!tabOn(state.tab)) state.tab = "dashboard";
   $("#nav").innerHTML = TABS.filter(tabOn).map(k => `<button data-tab="${k}" class="${state.tab===k?"on":""}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg><span>${esc(t(k))}${k==="catalog"?" (+"+state.catalog.length+")":""}</span></button>`).join("");
-  $("#nav").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { state.tab = b.dataset.tab; render(); }));
+  $("#nav").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { state.tab = b.dataset.tab; if (state.tab === "dashboard") state.detail = false; render(); }));
   const sel = $("#instSel");
   sel.innerHTML = state.instances.length ? state.instances.map(i => `<option value="${esc(i.id)}" ${i.id===state.current?"selected":""}>${esc(i.name)} (${esc(i.id)})</option>`).join("") : `<option>${esc(t("noInst"))}</option>`;
   sel.onchange = () => { state.current = sel.value; render(); };
@@ -145,14 +145,28 @@ async function render() {
 }
 
 /* ---------- dashboard ---------- */
+function serverList(m) {
+  m.innerHTML = `<div class="row between"><h2>${esc(t("myServers"))}</h2><button class="btn primary" id="addG">+ ${esc(t("addGame"))}</button></div>
+  <div class="grid srv" style="margin-top:12px">${state.instances.map(x => { const run = x.status === "running"; return `
+    <div class="panel srv-card"><div class="row between"><span class="chip"><span class="dot ${stDot(x.status)}"></span>${esc(stLabel(x.status))}</span><span class="muted small">${esc(x.id)}</span></div>
+      <h3 style="margin:10px 0 2px">${esc(x.name)}</h3>
+      <div class="muted small">${x.memory_mb} MB · ${x.cpus} CPU · ${x.ports.map(p => p.host + "/" + p.proto).join(" ")}</div>
+      <div class="row" style="margin-top:14px"><button class="btn ${run ? "" : "primary"}" data-t="${esc(x.id)}" ${["installing","queued"].includes(x.status) ? "disabled" : ""}>${esc(run ? t("stop") : t("start"))}</button>
+      <button class="btn" data-m="${esc(x.id)}" style="flex:1">${esc(t("modify"))}</button></div></div>`; }).join("")}</div>`;
+  $("#addG").onclick = () => { state.tab = "catalog"; render(); };
+  m.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { state.current = b.dataset.m; state.detail = true; render(); });
+  m.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { const x = state.instances.find(v => v.id === b.dataset.t); act(x.id, x.status === "running" ? "stop" : "start"); });
+}
 async function dashboard(m) {
   const i = cur();
+  if (i && !state.detail) { clearInterval(liveTimer); return serverList(m); }
   if (!i) { m.innerHTML = `<div class="panel hero"><div><h2>${esc(t("dashboard"))}</h2><div class="sub">${esc(t("noInst"))}</div></div><button class="btn primary" id="go">${esc(t("catalog"))} →</button></div>`;
     $("#go").onclick = () => { state.tab = "catalog"; render(); }; return; }
   const hist = (await api("/api/history?limit=30")).filter(h => h.instance_id === i.id).slice(0, 8);
   const running = i.status === "running";
   const pct = Math.min(100, Math.round(i.memory_mb * 100 / Math.max(state.sys.safe_budget_mb, 1)));
   m.innerHTML = `
+  <button class="btn" id="bBack" style="margin-bottom:12px">← ${esc(t("back"))}</button>
   <div class="panel hero ${running ? "live" : ""}">
     <div><div class="row"><span class="dot ${stDot(i.status)}"></span><span class="muted">${esc(stLabel(i.status))}</span></div>
       <h2>${esc(i.name)}</h2><div class="sub">${esc(i.id)} · ${i.ports.map(p => p.host + "/" + p.proto).join("  ")}</div></div>
@@ -176,7 +190,9 @@ async function dashboard(m) {
       <ul class="act">${hist.length ? hist.map(h => `<li><span class="muted small">${new Date(h.ts * 1000).toLocaleString()}</span><br>${esc(h.event)}</li>`).join("") : `<li class="muted">${esc(t("noActivity"))}</li>`}</ul></div>
   </div>
   <div class="dock"><span><span class="dot ${running ? "on" : ""}"></span>${esc(t("container"))}: ${esc(running ? t("running") : t("notRunning"))}</span>
-    <span>RCON/Query</span><span>${esc(t("backups"))}</span></div>`;
+    <span>RCON/Query</span><span>${esc(t("backups"))}</span></div>
+  <div class="row" style="margin-top:14px"><span class="muted small">${esc(t("manageMore"))}</span>${["server","mods","world","files","backups","console"].filter(k => k === "server" || k === "files" || k === "backups" || k === "console" || i.capabilities.includes(k)).map(k => `<button class="btn" data-go="${k}">${esc(t(k))}</button>`).join("")}</div>`;
+  m.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { state.tab = b.dataset.go; render(); });
   $("#ramR").oninput = e => $("#ramV").textContent = e.target.value;
   $("#cpuR").oninput = e => $("#cpuV").textContent = e.target.value;
   $("#bStart").onclick = () => act(i.id, "start"); $("#bStop").onclick = () => act(i.id, "stop");
@@ -185,6 +201,7 @@ async function dashboard(m) {
     catch (e) { const r = e.data?.detail?.ram; $("#resErr").textContent = r ? t("ramConflict", { f:r.free_budget_mb, r:state.sys.reserved_mb }) : "error"; }
   };
   $("#bDel").onclick = () => deleteDialog(i);
+  $("#bBack").onclick = () => { state.detail = false; render(); };
   startLive(i, running);
 }
 /* live stats: sparklines fed by docker stats (polled while the dashboard is open) */
