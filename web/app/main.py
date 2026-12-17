@@ -12,9 +12,9 @@ from pydantic import BaseModel, Field
 
 import asyncio
 
-from . import auth, catalog, checks, config, db, installer, portero, rcon, safefs, scheduler
+from . import auth, catalog, checks, config, db, installer, portero, query, rcon, safefs, scheduler
 
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 
 
 @asynccontextmanager
@@ -473,6 +473,47 @@ async def players(iid: str):
     _, _, spec = _rcon_spec(iid)
     out = await _rcon(iid, spec["players_cmd"])
     return {"players": rcon.parse_players(spec, out), "raw": out}
+
+
+_PC: dict[str, tuple[float, dict]] = {}   # player-count cache (10 s)
+
+
+async def _player_count(i: dict) -> dict:
+    """{count, max, source} or {count: None}. Generic query protocol first, then RCON if the template has a player list."""
+    if i["status"] != "running":
+        return {"count": None, "max": None, "source": None}
+    hit = _PC.get(i["id"])
+    if hit and time.time() - hit[0] < 10:
+        return hit[1]
+    t = catalog.load_all().get(i["template"], {})
+    res = {"count": None, "max": None, "source": None}
+    q, spec = t.get("query"), t.get("rcon") or {}
+    port = lambda name: next((p["host"] for p in i["ports"] if p["name"] == name), None)  # noqa: E731
+    try:
+        if q and port(q["port"]):
+            r = await query.QUERIES[q["type"]](config.RCON_HOST, port(q["port"]))
+            res = {**r, "source": q["type"]}
+        elif spec.get("players_cmd") and (spec.get("players_regex") or spec.get("players_list_regex")):
+            pw = i["env"].get(spec["password_env"], "")
+            rp = port(spec["port"])
+            if pw and rp:
+                out = await rcon.run(config.RCON_HOST, rp, pw, spec["players_cmd"], timeout=3.0)
+                res = {"count": len(rcon.parse_players(spec, out)), "max": None, "source": "rcon"}
+    except (query.QueryError, rcon.RconError, OSError):
+        pass
+    _PC[i["id"]] = (time.time(), res)
+    return res
+
+
+@app.get("/api/players/summary", dependencies=api_dep)
+async def players_summary():
+    with db.cur() as c:
+        rows = [dict(r) for r in c.execute("SELECT * FROM instances").fetchall()]
+    for r in rows:
+        r["ports"] = json.loads(r["ports"])
+        r["env"] = json.loads(r.get("env") or "{}")
+    res = await asyncio.gather(*[_player_count(r) for r in rows])
+    return {r["id"]: v for r, v in zip(rows, res)}
 
 
 class CmdIn(BaseModel):

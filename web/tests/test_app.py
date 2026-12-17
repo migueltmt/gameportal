@@ -383,3 +383,38 @@ def test_config_port_conflict_and_bad_env(client):
         if same:
             r = client.put("/api/instances/pz1/config", json={"ports": same, "check_only": True})
             assert r.json()["ok"] is False
+
+
+def test_player_summary_and_query_protocols(client, monkeypatch):
+    import asyncio
+    from app import query, rcon as rc
+    login(client)
+    _install(client)
+
+    async def fake_run(host, port, pw, cmd, timeout=5.0):
+        return "Players connected (2):\n-Miguel\n-Andrea\n"
+    monkeypatch.setattr(rc, "run", fake_run)
+    main._PC.clear()
+    r = client.get("/api/players/summary").json()
+    assert r["pz1"]["source"] in ("rcon", None)  # zomboid: rcon players list
+    # A2S parser against a fake UDP server
+    async def go():
+        loop = asyncio.get_running_loop()
+
+        class S(asyncio.DatagramProtocol):
+            def connection_made(self, tr): self.tr = tr
+            def datagram_received(self, data, addr):
+                if data.endswith(b"\x00") and len(data) == 25:
+                    self.tr.sendto(b"\xff\xff\xff\xffA\x01\x02\x03\x04", addr)
+                else:
+                    self.tr.sendto(b"\xff\xff\xff\xffI\x11name\x00map\x00folder\x00game\x00\x01\x00\x05\x10\x00dl", addr)
+        tr, _ = await loop.create_datagram_endpoint(S, local_addr=("127.0.0.1", 0))
+        port = tr.get_extra_info("sockname")[1]
+        try:
+            return await query.a2s("127.0.0.1", port)
+        finally:
+            tr.close()
+    assert asyncio.run(go()) == {"count": 5, "max": 16}
+    # no server listening: QueryError, not a crash
+    with pytest.raises(query.QueryError):
+        asyncio.run(query.mcping("127.0.0.1", 1))

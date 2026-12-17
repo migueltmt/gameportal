@@ -3,7 +3,7 @@ const I18N = {
   en: {
     setupHint:"First access: choose a password (min. 8 characters).", loginHint:"Sign in to continue.",
     setupBtn:"Create password", loginBtn:"Sign in", badLogin:"Wrong password.", locked:"Too many attempts. Try again in {m} min.",
-    logout:"Log out", noInst:"No instances yet", dashboard:"Dashboard", catalog:"Catalog", tabSettings:"Ports & settings", portsEdit:"Ports (host)", envEdit:"Game variables", addVar:"+ Add variable", varName:"NAME", varValue:"value", applyRestart:"Apply changes", cfgWarn:"The server container will be recreated and restarted. Your world and files are kept.", cfgConfirm:"Type the instance id to confirm:", noChanges:"No changes to apply.", portTaken:"Port {p}/{x} is not available.", useSugg:"Use {p}", cfgDone:"Applied ✓", cfgFail:"Could not apply. The previous configuration was restored.", portDup:"Same port used twice.", checkAgain:"Check again", modTitle:"Modify server", tabGeneral:"General", tabSchedule:"Schedule", tabBackups:"Backups", tabConsole:"Console", tabFiles:"Config files", tabMods:"Mods", tabWorld:"World",
+    logout:"Log out", noInst:"No instances yet", dashboard:"Dashboard", catalog:"Catalog", playersOnline:"players", tabSettings:"Ports & settings", portsEdit:"Ports (host)", envEdit:"Game variables", addVar:"+ Add variable", varName:"NAME", varValue:"value", applyRestart:"Apply changes", cfgWarn:"The server container will be recreated and restarted. Your world and files are kept.", cfgConfirm:"Type the instance id to confirm:", noChanges:"No changes to apply.", portTaken:"Port {p}/{x} is not available.", useSugg:"Use {p}", cfgDone:"Applied ✓", cfgFail:"Could not apply. The previous configuration was restored.", portDup:"Same port used twice.", checkAgain:"Check again", modTitle:"Modify server", tabGeneral:"General", tabSchedule:"Schedule", tabBackups:"Backups", tabConsole:"Console", tabFiles:"Config files", tabMods:"Mods", tabWorld:"World",
     restartNow:"Restart now", restarting:"Restarting…", renameLbl:"Server name", save:"Save", saved:"Saved ✓", details:"Server details", imageLbl:"Image", envLbl:"Settings (environment)", hiddenEnv:"hidden (sensitive)", noEnv:"No extra settings.", volumesLbl:"Data folders",
     schedRestart:"Scheduled restart", schedRestartD:"Restarts the server automatically (only if it is running).", schedBackup:"Scheduled backup", schedBackupD:"Creates an automatic backup and keeps the latest ones.", at:"At", daysLbl:"Days", keepLbl:"Keep last", tzLbl:"Time zone", enabled:"Enabled", disabled:"Off",
     d0:"Mon", d1:"Tue", d2:"Wed", d3:"Thu", d4:"Fri", d5:"Sat", d6:"Sun", backupNow:"Back up now", rconLive:"Send command", dangerZone:"Danger zone", dangerD:"Deleting asks for confirmation and removes the container.", autoRefresh:"Auto-refresh", myServers:"Installed servers", modify:"Modify", back:"All servers", manageMore:"Also manage:", addGame:"Add another game", players:"Players", mods:"Mods",
@@ -34,7 +34,7 @@ const I18N = {
   es: {
     setupHint:"Primer acceso: elige una contraseña (mín. 8 caracteres).", loginHint:"Inicia sesión para continuar.",
     setupBtn:"Crear contraseña", loginBtn:"Entrar", badLogin:"Contraseña incorrecta.", locked:"Demasiados intentos. Reintenta en {m} min.",
-    logout:"Cerrar sesión", noInst:"Aún no hay instancias", dashboard:"Panel", catalog:"Catálogo", tabSettings:"Puertos y ajustes", portsEdit:"Puertos (host)", envEdit:"Variables del juego", addVar:"+ Agregar variable", varName:"NOMBRE", varValue:"valor", applyRestart:"Aplicar cambios", cfgWarn:"Se recreará y reiniciará el contenedor del servidor. Tu mundo y archivos se conservan.", cfgConfirm:"Escribe el id de la instancia para confirmar:", noChanges:"No hay cambios que aplicar.", portTaken:"El puerto {p}/{x} no está disponible.", useSugg:"Usar {p}", cfgDone:"Aplicado ✓", cfgFail:"No se pudo aplicar. Se restauró la configuración anterior.", portDup:"El mismo puerto está repetido.", checkAgain:"Revisar de nuevo", modTitle:"Modificar servidor", tabGeneral:"General", tabSchedule:"Programación", tabBackups:"Respaldos", tabConsole:"Consola", tabFiles:"Archivos de config", tabMods:"Mods", tabWorld:"Mundo",
+    logout:"Cerrar sesión", noInst:"Aún no hay instancias", dashboard:"Panel", catalog:"Catálogo", playersOnline:"jugadores", tabSettings:"Puertos y ajustes", portsEdit:"Puertos (host)", envEdit:"Variables del juego", addVar:"+ Agregar variable", varName:"NOMBRE", varValue:"valor", applyRestart:"Aplicar cambios", cfgWarn:"Se recreará y reiniciará el contenedor del servidor. Tu mundo y archivos se conservan.", cfgConfirm:"Escribe el id de la instancia para confirmar:", noChanges:"No hay cambios que aplicar.", portTaken:"El puerto {p}/{x} no está disponible.", useSugg:"Usar {p}", cfgDone:"Aplicado ✓", cfgFail:"No se pudo aplicar. Se restauró la configuración anterior.", portDup:"El mismo puerto está repetido.", checkAgain:"Revisar de nuevo", modTitle:"Modificar servidor", tabGeneral:"General", tabSchedule:"Programación", tabBackups:"Respaldos", tabConsole:"Consola", tabFiles:"Archivos de config", tabMods:"Mods", tabWorld:"Mundo",
     restartNow:"Reiniciar ahora", restarting:"Reiniciando…", renameLbl:"Nombre del servidor", save:"Guardar", saved:"Guardado ✓", details:"Detalles del servidor", imageLbl:"Imagen", envLbl:"Ajustes (variables)", hiddenEnv:"oculto (sensible)", noEnv:"Sin ajustes extra.", volumesLbl:"Carpetas de datos",
     schedRestart:"Reinicio programado", schedRestartD:"Reinicia el servidor automáticamente (solo si está encendido).", schedBackup:"Respaldo programado", schedBackupD:"Crea un respaldo automático y conserva los últimos.", at:"A las", daysLbl:"Días", keepLbl:"Conservar últimos", tzLbl:"Zona horaria", enabled:"Activado", disabled:"Apagado",
     d0:"Lun", d1:"Mar", d2:"Mié", d3:"Jue", d4:"Vie", d5:"Sáb", d6:"Dom", backupNow:"Respaldar ahora", rconLive:"Enviar comando", dangerZone:"Zona de peligro", dangerD:"Eliminar pide confirmación y borra el contenedor.", autoRefresh:"Auto-actualizar", myServers:"Servidores instalados", modify:"Modificar", back:"Todos los servidores", manageMore:"También puedes gestionar:", addGame:"Agregar otro juego", players:"Jugadores", mods:"Mods",
@@ -135,7 +135,7 @@ async function refresh() {
   if (!state.instances.find(i => i.id === state.current)) state.current = state.instances[0]?.id || null;
 }
 async function render() {
-  clearInterval(consoleTimer);
+  clearInterval(consoleTimer); clearInterval(pcTimer);
   renderShell();
   const m = $("#main");
   if (state.tab === "dashboard") return dashboard(m);
@@ -152,15 +152,29 @@ async function render() {
 }
 
 /* ---------- dashboard ---------- */
+/* player counts (RCON / A2S / Minecraft ping, depending on the game); "—" when unknown */
+let pcTimer = null;
+const PCICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 11a4 4 0 100-8 4 4 0 000 8zM3 21a7 7 0 0114 0"/></svg>';
+function watchPlayers() {
+  clearInterval(pcTimer);
+  const upd = async () => {
+    const els = document.querySelectorAll("[data-pc]");
+    if (!els.length) { clearInterval(pcTimer); return; }
+    let r = {}; try { r = await api("/api/players/summary"); } catch {}
+    els.forEach(e => { const v = r[e.dataset.pc]; e.innerHTML = `${PCICON}<b>${v && v.count != null ? v.count + (v.max ? "/" + v.max : "") : "—"}</b> ${esc(t("playersOnline"))}`; });
+  };
+  upd(); pcTimer = setInterval(upd, 15000);
+}
 function serverList(m) {
   m.innerHTML = `<div class="row between"><h2>${esc(t("myServers"))}</h2><button class="btn primary" id="addG">+ ${esc(t("addGame"))}</button></div>
   <div class="grid srv" style="margin-top:12px">${state.instances.map(x => { const run = x.status === "running"; return `
-    <div class="panel srv-card"><div class="row between"><span class="chip"><span class="dot ${stDot(x.status)}"></span>${esc(stLabel(x.status))}</span><span class="muted small">${esc(x.id)}</span></div>
+    <div class="panel srv-card"><div class="row between"><span class="chip"><span class="dot ${stDot(x.status)}"></span>${esc(stLabel(x.status))}</span><span class="chip pc" data-pc="${esc(x.id)}">${PCICON}<b>—</b> ${esc(t("playersOnline"))}</span></div>
       <h3 style="margin:10px 0 2px">${esc(x.name)}</h3>
       <div class="muted small">${x.memory_mb} MB · ${x.cpus} CPU · ${x.ports.map(p => p.host + "/" + p.proto).join(" ")}</div>
       <div class="row" style="margin-top:14px"><button class="btn ${run ? "" : "primary"}" data-t="${esc(x.id)}" ${["installing","queued"].includes(x.status) ? "disabled" : ""}>${esc(run ? t("stop") : t("start"))}</button>
       <button class="btn" data-m="${esc(x.id)}" style="flex:1">${esc(t("modify"))}</button></div></div>`; }).join("")}</div>`;
   $("#addG").onclick = () => { state.tab = "catalog"; render(); };
+  watchPlayers();
   m.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { state.current = b.dataset.m; state.detail = true; render(); });
   m.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { const x = state.instances.find(v => v.id === b.dataset.t); act(x.id, x.status === "running" ? "stop" : "start"); });
 }
@@ -183,7 +197,7 @@ async function modifyView(m, i) {
   const running = i.status === "running";
   m.innerHTML = `<button class="btn" id="bBack" style="margin-bottom:12px">← ${esc(t("back"))}</button>
   <div class="panel hero ${running ? "live" : ""}">
-    <div><div class="row"><span class="dot ${stDot(i.status)}"></span><span class="muted">${esc(stLabel(i.status))}</span><span class="tag">${esc(t("modTitle"))}</span></div>
+    <div><div class="row"><span class="dot ${stDot(i.status)}"></span><span class="muted">${esc(stLabel(i.status))}</span><span class="tag">${esc(t("modTitle"))}</span><span class="chip pc" data-pc="${esc(i.id)}">${PCICON}<b>—</b> ${esc(t("playersOnline"))}</span></div>
       <h2>${esc(i.name)}</h2><div class="sub">${esc(i.id)} · ${i.ports.map(p => p.host + "/" + p.proto).join("  ")}</div></div>
     <div class="row">
       <button class="btn primary" id="bStart" ${running ? "disabled" : ""}>${esc(t("start"))}</button>
@@ -196,6 +210,7 @@ async function modifyView(m, i) {
   $("#bStart").onclick = () => act(i.id, "start"); $("#bStop").onclick = () => act(i.id, "stop");
   $("#bRestart").onclick = async () => { $("#bRestart").textContent = t("restarting"); $("#bRestart").disabled = true; try { await api(`/api/instances/${i.id}/stop`, { method:"POST" }); await api(`/api/instances/${i.id}/start`, { method:"POST" }); } catch {} await refresh(); render(); };
   m.querySelectorAll("[data-mt]").forEach(b => b.onclick = () => { state.mtab = b.dataset.mt; clearInterval(liveTimer); render(); });
+  watchPlayers();
   const box = $("#mtab"), tab = state.mtab;
   if (tab === "general") return generalTab(box, i, st);
   if (tab === "settings") return settingsTab(box, i);

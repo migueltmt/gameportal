@@ -37,3 +37,6 @@ cap_add:
 world:
   paths:
   - config/worlds_local
+query:
+  type: a2s
+  port: query

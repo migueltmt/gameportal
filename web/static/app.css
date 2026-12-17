@@ -119,3 +119,4 @@ table.kv{width:100%;border-collapse:collapse;font-size:13px}table.kv td{padding:
 .danger-zone{border-color:rgba(255,93,115,.35)}
 .kvrow{display:grid;grid-template-columns:1fr 1.4fr auto;gap:8px}
 .conf-bar{margin-top:14px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-color:rgba(255,138,76,.35)}
+.chip.pc{color:var(--text);gap:6px}.chip.pc b{color:var(--teal)}.chip.pc svg{color:var(--mut)}

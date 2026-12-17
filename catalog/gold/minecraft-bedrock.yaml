@@ -26,3 +26,6 @@ cap_add:
 world:
   paths:
   - data/worlds
+query:
+  type: bedrock
+  port: game

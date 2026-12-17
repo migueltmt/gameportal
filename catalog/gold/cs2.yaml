@@ -36,3 +36,6 @@ rcon:
   players_regex: ^#\s*\d+\s+\d+\s+"(?P<name>[^"]+)".*$
   kick_cmd: kick "{name}"
   say_cmd: say {msg}
+query:
+  type: a2s
+  port: game-udp

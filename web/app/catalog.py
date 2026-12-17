@@ -44,6 +44,10 @@ def validate_template(t: dict, source: str = "") -> dict:
     need(set(caps) <= CAPS, f"unknown capabilities {set(caps) - CAPS}")
     t.setdefault("tier", "gold")
     # Optional per-game feature blocks; the UI shows a tab only when the block exists.
+    q = t.get("query")  # optional generic player-count query: {type: a2s|mc|bedrock, port: <port name>}
+    if q:
+        need(q.get("type") in ("a2s", "mc", "bedrock"), "bad query type")
+        need(q.get("port") in {p["name"] for p in ports}, "query port must name one of the template ports")
     if t.get("mods"):
         m = t["mods"]
         need(bool(m.get("file")) and isinstance(m.get("keys"), list) and m["keys"], "mods needs file and keys")

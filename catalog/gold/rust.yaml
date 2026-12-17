@@ -27,3 +27,6 @@ cap_add:
 - SETGID
 - DAC_OVERRIDE
 - FOWNER
+query:
+  type: a2s
+  port: game
