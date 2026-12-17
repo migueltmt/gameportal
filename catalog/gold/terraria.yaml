@@ -1,0 +1,22 @@
+id: terraria
+name: Terraria
+image: ryshe/terraria:latest
+memory_mb: 1024
+cpus: 1
+capabilities:
+- stdin
+- logs_only
+- config_editor
+ports:
+- name: game
+  container: 7777
+  proto: tcp
+  default: 7777
+volumes:
+- container: /root/.local/share/Terraria/Worlds
+  subdir: worlds
+env:
+  WORLD_FILENAME: world.wld
+world:
+  paths:
+  - worlds

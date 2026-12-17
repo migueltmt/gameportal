@@ -1,0 +1,54 @@
+id: project-zomboid
+name: Project Zomboid
+image: renegademaster/zomboid-dedicated-server:latest
+memory_mb: 4096
+cpus: 2
+capabilities:
+- rcon
+- logs_only
+- config_editor
+ports:
+- name: game
+  container: 16261
+  proto: udp
+  default: 16261
+- name: direct
+  container: 16262
+  proto: udp
+  default: 16262
+- name: rcon
+  container: 27015
+  proto: tcp
+  default: 27015
+volumes:
+- container: /home/steam/Zomboid
+  subdir: data
+env:
+  SERVER_NAME: servertest
+  MIN_RAM: 2g
+  MAX_RAM: 4g
+  RCON_PASSWORD: changeme-please
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+rcon:
+  port: rcon
+  password_env: RCON_PASSWORD
+  players_cmd: players
+  players_regex: ^-(?P<name>.+)$
+  kick_cmd: kickuser "{name}"
+  say_cmd: servermsg "{msg}"
+  save_cmd: save
+world:
+  paths:
+  - data/Saves
+mods:
+  file: data/Server/{SERVER_NAME}.ini
+  keys:
+  - key: Mods
+    label: Mod IDs
+  - key: WorkshopItems
+    label: Workshop IDs

@@ -1,0 +1,28 @@
+id: lgsm-ck
+name: Core Keeper
+image: ghcr.io/gameservermanagers/gameserver:ck
+memory_mb: 4096
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: port-udp
+  container: 1234
+  proto: udp
+  default: 1234
+- name: port-tcp
+  container: 1234
+  proto: tcp
+  default: 1234
+volumes:
+- container: /data
+  subdir: data
+env: {}
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+source: linuxgsm

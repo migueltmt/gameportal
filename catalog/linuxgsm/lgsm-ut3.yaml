@@ -1,0 +1,36 @@
+id: lgsm-ut3
+name: Unreal Tournament 3
+image: ghcr.io/gameservermanagers/gameserver:ut3
+memory_mb: 4096
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: port-udp
+  container: 7777
+  proto: udp
+  default: 7777
+- name: port-tcp
+  container: 7777
+  proto: tcp
+  default: 7777
+- name: queryport-udp
+  container: 6500
+  proto: udp
+  default: 6500
+- name: queryport-tcp
+  container: 6500
+  proto: tcp
+  default: 6500
+volumes:
+- container: /data
+  subdir: data
+env: {}
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+source: linuxgsm

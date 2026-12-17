@@ -1,0 +1,51 @@
+id: palworld
+name: Palworld
+image: thijsvanloef/palworld-server-docker:latest
+memory_mb: 8192
+cpus: 4
+capabilities:
+- rcon
+- logs_only
+- config_editor
+ports:
+- name: game
+  container: 8211
+  proto: udp
+  default: 8211
+- name: query
+  container: 27015
+  proto: udp
+  default: 27015
+- name: rcon
+  container: 25575
+  proto: tcp
+  default: 25575
+volumes:
+- container: /palworld
+  subdir: data
+env:
+  PORT: '8211'
+  PLAYERS: '16'
+  MULTITHREADING: 'true'
+  RCON_ENABLED: 'true'
+  RCON_PORT: '25575'
+  ADMIN_PASSWORD: changeme-please
+  SERVER_NAME: GamePortal Palworld
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+rcon:
+  port: rcon
+  password_env: ADMIN_PASSWORD
+  players_cmd: ShowPlayers
+  players_regex: ^(?P<name>[^,]+),\d+,(?P<id>\d+)$
+  kick_cmd: KickPlayer {id}
+  say_cmd: Broadcast {msg}
+  say_underscores: true
+  save_cmd: Save
+world:
+  paths:
+  - data/Pal/Saved/SaveGames

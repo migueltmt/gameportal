@@ -1,0 +1,300 @@
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+TMP = tempfile.mkdtemp()
+os.environ.update(PORTAL_DIR=TMP + "/portal", INSTANCES_DIR=TMP + "/inst", CATALOG_DIR=str(ROOT.parent / "catalog"),
+                  PORT_PROBE="0", PORTERO_TOKEN="x" * 20)
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app import auth, catalog, checks, config, db, main, portero  # noqa: E402
+
+
+@pytest.fixture()
+def client(monkeypatch, tmp_path):
+    db.init(":memory:")
+    monkeypatch.setattr(config, "INSTANCES_DIR", tmp_path / "inst")
+    monkeypatch.setattr(auth.config, "PBKDF2_ITERATIONS", 1000)
+    monkeypatch.setattr(checks, "meminfo_mb", lambda path="/proc/meminfo": {"total_mb": 16384, "available_mb": 8000})
+    calls = []
+
+    async def fake_call(method, path, body=None):
+        calls.append((method, path))
+        if method == "POST" and path == "/v1/containers":
+            return {"id": "cid1", "name": "gp-" + body["instance_id"]}
+        return {}
+
+    async def fake_pull(image):
+        yield {"id": "a", "status": "Downloading", "progressDetail": {"current": 50, "total": 100}}
+        yield {"id": "a", "status": "Downloading", "progressDetail": {"current": 100, "total": 100}}
+
+    async def fake_logs(cid, tail=200):
+        return "all good\nERROR something broke\n"
+
+    monkeypatch.setattr(portero, "logs", fake_logs)
+    monkeypatch.setattr(portero, "call", fake_call)
+    monkeypatch.setattr(portero, "pull", fake_pull)
+    with TestClient(main.app) as c:
+        c.calls = calls
+        yield c
+
+
+def login(c):
+    assert c.post("/api/auth/setup", json={"password": "supersecret"}).status_code == 200
+
+
+def test_catalog_validates():
+    assert "project-zomboid" in catalog.load_all()
+
+
+def test_auth_flow_and_lockout(client):
+    assert client.get("/api/instances").status_code == 401
+    login(client)
+    assert client.get("/api/instances").status_code == 200
+    ck = client.cookies.get("gp_session")
+    assert ck
+    client.cookies.clear()
+    for i in range(4):
+        assert client.post("/api/auth/login", json={"password": "bad"}).status_code == 401
+    assert client.post("/api/auth/login", json={"password": "bad"}).status_code == 429
+    assert client.post("/api/auth/login", json={"password": "supersecret"}).status_code == 429
+
+
+def test_password_hash_format():
+    h = auth.hash_password("abc", iterations=1000)
+    assert h.startswith("pbkdf2_sha256$1000$") and auth.verify_password("abc", h) and not auth.verify_password("x", h)
+
+
+def test_install_flow_sse(client):
+    login(client)
+    r = client.post("/api/install", json={"template": "project-zomboid", "instance_id": "pz1"})
+    assert r.status_code == 202, r.text
+    jid = r.json()["job_id"]
+    with client.stream("GET", f"/api/jobs/{jid}/events") as s:
+        body = "".join(s.iter_text())
+    stages = [json.loads(l[6:])["stage"] for l in body.splitlines() if l.startswith("data: ")]
+    assert stages[0] == "queued" and "pull" in stages and stages[-1] == "done"
+    assert client.get("/api/instances/pz1").json()["status"] == "running"
+    assert ("POST", "/v1/containers") in client.calls
+
+
+def test_port_conflict_409_with_suggestion_and_override(client):
+    login(client)
+    assert client.post("/api/install", json={"template": "project-zomboid", "instance_id": "pz1"}).status_code == 202
+    r = client.post("/api/install", json={"template": "project-zomboid", "instance_id": "pz2", "memory_mb": 1024})
+    assert r.status_code == 409
+    d = r.json()["detail"]
+    assert {c["name"] for c in d["port_conflicts"]} == {"game", "direct", "rcon"}
+    assert all(c["suggestion"] for c in d["port_conflicts"])
+    ov = {c["name"]: c["suggestion"] for c in d["port_conflicts"]}
+    r = client.post("/api/install", json={"template": "project-zomboid", "instance_id": "pz2", "memory_mb": 1024,
+                                          "port_overrides": ov})
+    assert r.status_code == 202, r.text
+
+
+def test_ram_budget_409(client):
+    login(client)
+    r = client.post("/api/install", json={"template": "project-zomboid", "instance_id": "big", "memory_mb": 15000})
+    assert r.status_code == 409
+    assert r.json()["detail"]["ram"]["safe_budget_mb"] == 16384 - 2048
+
+
+def test_delete_requires_confirm_and_backs_up(client):
+    login(client)
+    client.post("/api/install", json={"template": "project-zomboid", "instance_id": "pz1"})
+    d = config.INSTANCES_DIR / "pz1" / "data"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "x.ini").write_text("a=1")
+    assert client.delete("/api/instances/pz1").status_code == 400
+    r = client.delete("/api/instances/pz1?confirm=pz1&purge_data=true")
+    assert r.status_code == 200 and Path(r.json()["backup"]).exists()
+    assert not (config.INSTANCES_DIR / "pz1").exists()
+
+
+def test_host_probe_via_portero(client, monkeypatch):
+    login(client)
+    monkeypatch.setattr(config, "PORT_PROBE", "portero")
+    real = portero.call
+
+    async def call(method, path, body=None):
+        if path == "/v1/ports/probe":
+            return {"busy": [{"port": 16261, "proto": "udp"}]}  # e.g. a foreign Zomboid on the host
+        return await real(method, path, body)
+
+    monkeypatch.setattr(portero, "call", call)
+    r = client.post("/api/install/check", json={"template": "project-zomboid", "instance_id": "pz9"})
+    d = r.json()
+    assert not d["ok"] and [c["name"] for c in d["port_conflicts"]] == ["game"]
+    assert d["port_conflicts"][0]["reason"] == "busy_on_host" and d["port_conflicts"][0]["suggestion"] == 16263
+    assert client.post("/api/install", json={"template": "project-zomboid", "instance_id": "pz9"}).status_code == 409
+
+
+def test_files_edit_makes_bak_and_blocks_escape(client):
+    login(client)
+    client.post("/api/install", json={"template": "project-zomboid", "instance_id": "pz1"})
+    d = config.INSTANCES_DIR / "pz1" / "data"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "s.ini").write_text("old")
+    (config.INSTANCES_DIR / "secret.txt").write_text("nope")
+    (d / "link").symlink_to(config.INSTANCES_DIR / "secret.txt")
+    assert client.get("/api/instances/pz1/file", params={"path": "data/s.ini"}).json()["content"] == "old"
+    assert client.put("/api/instances/pz1/file", json={"path": "data/s.ini", "content": "new"}).status_code == 200
+    assert (d / "s.ini.bak").read_text() == "old" and (d / "s.ini").read_text() == "new"
+    for bad in ("../secret.txt", "data/../../secret.txt", "data/link"):
+        assert client.get("/api/instances/pz1/file", params={"path": bad}).status_code == 400, bad
+    # absolute paths are re-rooted inside the instance, never the real /etc
+    assert client.get("/api/instances/pz1/file", params={"path": "/etc/passwd"}).status_code == 404
+    assert client.put("/api/instances/pz1/file", json={"path": "../secret.txt", "content": "x"}).status_code == 400
+
+
+def test_backup_restore_roundtrip_with_safety_backup(client):
+    login(client)
+    client.post("/api/install", json={"template": "project-zomboid", "instance_id": "pz1"})
+    d = config.INSTANCES_DIR / "pz1" / "data"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "w.txt").write_text("v1")
+    name = client.post("/api/instances/pz1/backups").json()["name"]
+    (d / "w.txt").write_text("v2")
+    assert client.post(f"/api/instances/pz1/backups/{name}/restore?confirm=pz1").status_code == 409  # running
+    client.post("/api/instances/pz1/stop")
+    assert client.post(f"/api/instances/pz1/backups/{name}/restore").status_code == 400  # no confirm
+    r = client.post(f"/api/instances/pz1/backups/{name}/restore?confirm=pz1")
+    assert r.status_code == 200, r.text
+    assert (d / "w.txt").read_text() == "v1"
+    names = [b["name"] for b in client.get("/api/instances/pz1/backups").json()]
+    assert r.json()["safety_backup"] in names
+    assert client.get("/api/instances/pz1/backups/..%2Fx.tar.gz").status_code in (400, 404)
+    assert client.delete(f"/api/instances/pz1/backups/{name}").status_code == 400
+    assert client.delete(f"/api/instances/pz1/backups/{name}?confirm={name}").status_code == 200
+
+
+def _fake_rcon_server(responses):
+    import asyncio, struct
+
+    async def handle(reader, writer):
+        async def rd():
+            (size,) = struct.unpack("<i", await reader.readexactly(4))
+            d = await reader.readexactly(size)
+            rid, t = struct.unpack("<ii", d[:8])
+            return rid, t, d[8:-2].decode()
+
+        def pk(rid, t, body):
+            p = struct.pack("<ii", rid, t) + body.encode() + b"\x00\x00"
+            return struct.pack("<i", len(p)) + p
+
+        rid, t, pw = await rd()
+        if pw != "changeme-please":
+            writer.write(pk(-1, 2, ""))
+        else:
+            writer.write(pk(rid, 2, ""))
+            rid, t, cmd = await rd()
+            writer.write(pk(rid, 0, responses.get(cmd, "unknown")))
+        await writer.drain()
+        writer.close()
+
+    return handle
+
+
+def test_players_kick_and_problems(client, monkeypatch):
+    import asyncio, threading
+    login(client)
+    loop = asyncio.new_event_loop()
+    resp = {"players": "Players connected (2):\n-alice\n-bob\n", 'kickuser "bob"': "ok"}
+
+    async def start():
+        return await asyncio.start_server(_fake_rcon_server(resp), "127.0.0.1", 0)
+
+    holder = {}
+    ready = threading.Event()
+
+    def runner():
+        asyncio.set_event_loop(loop)
+        holder["srv"] = loop.run_until_complete(start())
+        ready.set()
+        loop.run_forever()
+
+    th = threading.Thread(target=runner, daemon=True)
+    th.start()
+    ready.wait()
+    port = holder["srv"].sockets[0].getsockname()[1]
+    monkeypatch.setattr(config, "RCON_HOST", "127.0.0.1")
+    r = client.post("/api/install", json={"template": "project-zomboid", "instance_id": "pz1",
+                                          "port_overrides": {"rcon": port}})
+    assert r.status_code == 202, r.text
+    with client.stream("GET", f"/api/jobs/{r.json()['job_id']}/events") as s:
+        "".join(s.iter_text())
+    assert client.get("/api/instances/pz1").json().get("env") is None  # secrets never leave the API
+    p = client.get("/api/instances/pz1/players").json()
+    assert [x["name"] for x in p["players"]] == ["alice", "bob"]
+    assert client.post("/api/instances/pz1/players/kick", json={"name": 'bob"; quit'}).status_code in (200, 502)
+    assert client.post("/api/instances/pz1/players/kick", json={"name": "bob"}).json()["output"] == "ok"
+    pr = client.get("/api/instances/pz1/problems").json()
+    assert any(x["code"] == "log_errors" for x in pr)
+    client.post("/api/instances/pz1/stop")
+    assert client.get("/api/instances/pz1/players").status_code == 409
+    loop.call_soon_threadsafe(loop.stop)
+
+
+def test_instances_expose_capabilities(client):
+    login(client)
+    client.post("/api/install", json={"template": "project-zomboid", "instance_id": "pz1"})
+    i = client.get("/api/instances").json()[0]
+    assert i["rcon"] is True and "rcon" in i["capabilities"] and "env" not in i
+
+
+def _installed(client, iid="pz1"):
+    client.post("/api/install", json={"template": "project-zomboid", "instance_id": iid})
+    return config.INSTANCES_DIR / iid
+
+
+def test_mods_edit_generic_ini_list(client):
+    login(client)
+    root = _installed(client)
+    (root / "data" / "Server").mkdir(parents=True)
+    ini = root / "data" / "Server" / "servertest.ini"
+    ini.write_text("PVP=false\nMods=a;b\nPublic=true\n")
+    r = client.get("/api/instances/pz1/mods").json()
+    assert r["lists"][0]["values"] == ["a", "b"] and r["lists"][1]["values"] == []
+    assert client.put("/api/instances/pz1/mods", json={"key": "Mods", "values": ["a", "c"]}).status_code == 200
+    assert client.put("/api/instances/pz1/mods", json={"key": "WorkshopItems", "values": ["123"]}).status_code == 200
+    txt = ini.read_text()
+    assert "Mods=a;c\n" in txt and "WorkshopItems=123" in txt and "PVP=false" in txt
+    assert (ini.parent / "servertest.ini.bak").exists()
+    assert client.put("/api/instances/pz1/mods", json={"key": "Mods", "values": ["x;rm"]}).status_code == 400
+    assert client.put("/api/instances/pz1/mods", json={"key": "Evil", "values": ["x"]}).status_code == 400
+
+
+def test_games_without_feature_get_409(client):
+    login(client)
+    client.post("/api/install", json={"template": "rust", "instance_id": "r1"})
+    assert client.get("/api/instances/r1/mods").status_code == 409
+    caps = client.get("/api/instances").json()[0]["capabilities"]
+    assert "mods" not in caps and "world" not in caps
+
+
+def test_world_backup_restore_reset_only_touch_world(client):
+    login(client)
+    root = _installed(client)
+    (root / "data" / "Saves").mkdir(parents=True)
+    (root / "data" / "Saves" / "w.bin").write_text("v1")
+    (root / "data" / "keep.txt").write_text("keep")
+    assert client.get("/api/instances/pz1/world").json()["paths"][0]["size"] == 2
+    name = client.post("/api/instances/pz1/world/backup").json()["name"]
+    assert name.endswith("-world.tar.gz")
+    (root / "data" / "Saves" / "w.bin").write_text("v2")
+    (root / "data" / "keep.txt").write_text("changed")
+    client.post("/api/instances/pz1/stop")
+    assert client.post("/api/instances/pz1/world/reset").status_code == 400
+    r = client.post("/api/instances/pz1/world/reset?confirm=pz1")
+    assert r.status_code == 200 and not (root / "data" / "Saves").exists()
+    assert (root / "data" / "keep.txt").read_text() == "changed"
+    assert client.post(f"/api/instances/pz1/backups/{name}/restore?confirm=pz1").status_code == 200
+    assert (root / "data" / "Saves" / "w.bin").read_text() == "v1"
+    assert (root / "data" / "keep.txt").read_text() == "changed"  # world restore leaves the rest alone

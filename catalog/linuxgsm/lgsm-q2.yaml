@@ -1,0 +1,28 @@
+id: lgsm-q2
+name: Quake 2
+image: ghcr.io/gameservermanagers/gameserver:q2
+memory_mb: 4096
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: port-udp
+  container: 27910
+  proto: udp
+  default: 27910
+- name: port-tcp
+  container: 27910
+  proto: tcp
+  default: 27910
+volumes:
+- container: /data
+  subdir: data
+env: {}
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+source: linuxgsm

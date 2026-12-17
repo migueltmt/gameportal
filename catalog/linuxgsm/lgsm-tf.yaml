@@ -1,0 +1,52 @@
+id: lgsm-tf
+name: The Front
+image: ghcr.io/gameservermanagers/gameserver:tf
+memory_mb: 4096
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: port-udp
+  container: 5001
+  proto: udp
+  default: 5001
+- name: port-tcp
+  container: 5001
+  proto: tcp
+  default: 5001
+- name: beaconport-udp
+  container: 5002
+  proto: udp
+  default: 5002
+- name: beaconport-tcp
+  container: 5002
+  proto: tcp
+  default: 5002
+- name: shutdownport-udp
+  container: 5003
+  proto: udp
+  default: 5003
+- name: shutdownport-tcp
+  container: 5003
+  proto: tcp
+  default: 5003
+- name: queryport-udp
+  container: 27015
+  proto: udp
+  default: 27015
+- name: queryport-tcp
+  container: 27015
+  proto: tcp
+  default: 27015
+volumes:
+- container: /data
+  subdir: data
+env: {}
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+source: linuxgsm

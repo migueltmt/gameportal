@@ -1,0 +1,28 @@
+id: minecraft-bedrock
+name: Minecraft Bedrock
+image: itzg/minecraft-bedrock-server:latest
+memory_mb: 1024
+cpus: 2
+capabilities:
+- stdin
+- logs_only
+- config_editor
+ports:
+- name: game
+  container: 19132
+  proto: udp
+  default: 19132
+volumes:
+- container: /data
+  subdir: data
+env:
+  EULA: 'TRUE'
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+world:
+  paths:
+  - data/worlds

@@ -1,0 +1,28 @@
+id: lgsm-rtcw
+name: Return to Castle Wolfenstein
+image: ghcr.io/gameservermanagers/gameserver:rtcw
+memory_mb: 4096
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: port-udp
+  container: 27960
+  proto: udp
+  default: 27960
+- name: port-tcp
+  container: 27960
+  proto: tcp
+  default: 27960
+volumes:
+- container: /data
+  subdir: data
+env: {}
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+source: linuxgsm

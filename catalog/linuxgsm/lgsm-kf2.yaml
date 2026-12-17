@@ -1,0 +1,28 @@
+id: lgsm-kf2
+name: Killing Floor 2
+image: ghcr.io/gameservermanagers/gameserver:kf2
+memory_mb: 4096
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: queryport-udp
+  container: 27015
+  proto: udp
+  default: 27015
+- name: queryport-tcp
+  container: 27015
+  proto: tcp
+  default: 27015
+volumes:
+- container: /data
+  subdir: data
+env: {}
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+source: linuxgsm

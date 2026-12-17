@@ -1,0 +1,29 @@
+id: rust
+name: Rust
+image: didstopia/rust-server:latest
+memory_mb: 8192
+cpus: 4
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: game
+  container: 28015
+  proto: udp
+  default: 28015
+- name: rcon
+  container: 28016
+  proto: tcp
+  default: 28016
+volumes:
+- container: /steamcmd/rust
+  subdir: data
+env:
+  RUST_SERVER_NAME: GamePortal Rust
+  RUST_RCON_PASSWORD: changeme-please
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER

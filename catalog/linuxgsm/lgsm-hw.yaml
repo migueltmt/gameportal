@@ -1,0 +1,36 @@
+id: lgsm-hw
+name: Hurtworld
+image: ghcr.io/gameservermanagers/gameserver:hw
+memory_mb: 4096
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: port-udp
+  container: 12871
+  proto: udp
+  default: 12871
+- name: port-tcp
+  container: 12871
+  proto: tcp
+  default: 12871
+- name: queryport-udp
+  container: 12881
+  proto: udp
+  default: 12881
+- name: queryport-tcp
+  container: 12881
+  proto: tcp
+  default: 12881
+volumes:
+- container: /data
+  subdir: data
+env: {}
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+source: linuxgsm

@@ -1,0 +1,33 @@
+id: satisfactory
+name: Satisfactory
+image: wolveix/satisfactory-server:latest
+memory_mb: 12288
+cpus: 4
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: game
+  container: 7777
+  proto: udp
+  default: 7777
+- name: game-tcp
+  container: 7777
+  proto: tcp
+  default: 7777
+volumes:
+- container: /config
+  subdir: config
+env:
+  MAXPLAYERS: '4'
+  PGID: '1000'
+  PUID: '1000'
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+world:
+  paths:
+  - config/saved

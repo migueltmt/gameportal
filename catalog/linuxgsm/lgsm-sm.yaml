@@ -1,0 +1,44 @@
+id: lgsm-sm
+name: Soulmask
+image: ghcr.io/gameservermanagers/gameserver:sm
+memory_mb: 4096
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: port-udp
+  container: 8777
+  proto: udp
+  default: 8777
+- name: port-tcp
+  container: 8777
+  proto: tcp
+  default: 8777
+- name: queryport-udp
+  container: 27015
+  proto: udp
+  default: 27015
+- name: queryport-tcp
+  container: 27015
+  proto: tcp
+  default: 27015
+- name: telnetport-udp
+  container: 18888
+  proto: udp
+  default: 18888
+- name: telnetport-tcp
+  container: 18888
+  proto: tcp
+  default: 18888
+volumes:
+- container: /data
+  subdir: data
+env: {}
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+source: linuxgsm

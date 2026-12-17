@@ -1,0 +1,37 @@
+id: ark
+name: 'ARK: Survival Evolved'
+image: hermsi/ark-server:latest
+memory_mb: 10240
+cpus: 4
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: game
+  container: 7777
+  proto: udp
+  default: 7777
+- name: raw
+  container: 7778
+  proto: udp
+  default: 7778
+- name: query
+  container: 27015
+  proto: udp
+  default: 27015
+- name: rcon
+  container: 27020
+  proto: tcp
+  default: 27020
+volumes:
+- container: /app
+  subdir: data
+env:
+  SESSION_NAME: GamePortal ARK
+  SERVER_MAP: TheIsland
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER

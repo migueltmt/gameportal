@@ -1,0 +1,36 @@
+id: lgsm-wf
+name: Warfork
+image: ghcr.io/gameservermanagers/gameserver:wf
+memory_mb: 4096
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: port-udp
+  container: 44400
+  proto: udp
+  default: 44400
+- name: port-tcp
+  container: 44400
+  proto: tcp
+  default: 44400
+- name: httpport-udp
+  container: 44444
+  proto: udp
+  default: 44444
+- name: httpport-tcp
+  container: 44444
+  proto: tcp
+  default: 44444
+volumes:
+- container: /data
+  subdir: data
+env: {}
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+source: linuxgsm

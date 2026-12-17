@@ -1,0 +1,36 @@
+id: lgsm-ns2c
+name: 'NS2: Combat'
+image: ghcr.io/gameservermanagers/gameserver:ns2c
+memory_mb: 4096
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: port-udp
+  container: 27015
+  proto: udp
+  default: 27015
+- name: port-tcp
+  container: 27015
+  proto: tcp
+  default: 27015
+- name: httpport-udp
+  container: 8080
+  proto: udp
+  default: 8080
+- name: httpport-tcp
+  container: 8080
+  proto: tcp
+  default: 8080
+volumes:
+- container: /data
+  subdir: data
+env: {}
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+source: linuxgsm

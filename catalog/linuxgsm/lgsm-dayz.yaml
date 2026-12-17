@@ -1,0 +1,28 @@
+id: lgsm-dayz
+name: DayZ
+image: ghcr.io/gameservermanagers/gameserver:dayz
+memory_mb: 4096
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: port-udp
+  container: 2302
+  proto: udp
+  default: 2302
+- name: port-tcp
+  container: 2302
+  proto: tcp
+  default: 2302
+volumes:
+- container: /data
+  subdir: data
+env: {}
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+source: linuxgsm

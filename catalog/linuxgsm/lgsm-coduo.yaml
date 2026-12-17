@@ -1,0 +1,28 @@
+id: lgsm-coduo
+name: 'Call of Duty: United Offensive'
+image: ghcr.io/gameservermanagers/gameserver:coduo
+memory_mb: 4096
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: port-udp
+  container: 28960
+  proto: udp
+  default: 28960
+- name: port-tcp
+  container: 28960
+  proto: tcp
+  default: 28960
+volumes:
+- container: /data
+  subdir: data
+env: {}
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+source: linuxgsm

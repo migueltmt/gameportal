@@ -1,0 +1,44 @@
+id: lgsm-ohd
+name: 'Operation: Harsh Doorstop'
+image: ghcr.io/gameservermanagers/gameserver:ohd
+memory_mb: 4096
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: port-udp
+  container: 7777
+  proto: udp
+  default: 7777
+- name: port-tcp
+  container: 7777
+  proto: tcp
+  default: 7777
+- name: queryport-udp
+  container: 27005
+  proto: udp
+  default: 27005
+- name: queryport-tcp
+  container: 27005
+  proto: tcp
+  default: 27005
+- name: rconport-udp
+  container: 7778
+  proto: udp
+  default: 7778
+- name: rconport-tcp
+  container: 7778
+  proto: tcp
+  default: 7778
+volumes:
+- container: /data
+  subdir: data
+env: {}
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+source: linuxgsm

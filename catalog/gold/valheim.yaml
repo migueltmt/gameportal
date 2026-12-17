@@ -1,0 +1,39 @@
+id: valheim
+name: Valheim
+image: lloesche/valheim-server:latest
+memory_mb: 4096
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: game
+  container: 2456
+  proto: udp
+  default: 2456
+- name: query
+  container: 2457
+  proto: udp
+  default: 2457
+- name: extra
+  container: 2458
+  proto: udp
+  default: 2458
+volumes:
+- container: /config
+  subdir: config
+- container: /opt/valheim
+  subdir: server
+env:
+  SERVER_NAME: GamePortal Valheim
+  WORLD_NAME: Dedicated
+  SERVER_PASS: changeme-please
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+world:
+  paths:
+  - config/worlds_local

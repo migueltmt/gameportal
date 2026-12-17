@@ -1,0 +1,36 @@
+id: lgsm-fctr
+name: Factorio
+image: ghcr.io/gameservermanagers/gameserver:fctr
+memory_mb: 4096
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: port-udp
+  container: 34197
+  proto: udp
+  default: 34197
+- name: port-tcp
+  container: 34197
+  proto: tcp
+  default: 34197
+- name: rconport-udp
+  container: 34198
+  proto: udp
+  default: 34198
+- name: rconport-tcp
+  container: 34198
+  proto: tcp
+  default: 34198
+volumes:
+- container: /data
+  subdir: data
+env: {}
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+source: linuxgsm

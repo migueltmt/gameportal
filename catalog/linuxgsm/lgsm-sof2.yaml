@@ -1,0 +1,28 @@
+id: lgsm-sof2
+name: 'Soldier Of Fortune 2: Gold Edition'
+image: ghcr.io/gameservermanagers/gameserver:sof2
+memory_mb: 4096
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: port-udp
+  container: 20100
+  proto: udp
+  default: 20100
+- name: port-tcp
+  container: 20100
+  proto: tcp
+  default: 20100
+volumes:
+- container: /data
+  subdir: data
+env: {}
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+source: linuxgsm

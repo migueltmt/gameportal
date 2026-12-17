@@ -1,0 +1,47 @@
+id: minecraft-java
+name: Minecraft Java
+image: itzg/minecraft-server:latest
+memory_mb: 3072
+cpus: 2
+capabilities:
+- rcon
+- stdin
+- logs_only
+- config_editor
+ports:
+- name: game
+  container: 25565
+  proto: tcp
+  default: 25565
+- name: rcon
+  container: 25575
+  proto: tcp
+  default: 25575
+volumes:
+- container: /data
+  subdir: data
+env:
+  EULA: 'TRUE'
+  MEMORY: 2G
+  TYPE: VANILLA
+  ENABLE_RCON: 'true'
+  RCON_PASSWORD: changeme-please
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+rcon:
+  port: rcon
+  password_env: RCON_PASSWORD
+  players_cmd: list
+  players_list_regex: online:\s*(?P<names>.*)$
+  kick_cmd: kick {name}
+  say_cmd: say {msg}
+  save_cmd: save-all
+world:
+  paths:
+  - data/world
+  - data/world_nether
+  - data/world_the_end

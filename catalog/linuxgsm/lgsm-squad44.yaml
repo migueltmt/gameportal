@@ -1,0 +1,36 @@
+id: lgsm-squad44
+name: Squad 44
+image: ghcr.io/gameservermanagers/gameserver:squad44
+memory_mb: 4096
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: port-udp
+  container: 10027
+  proto: udp
+  default: 10027
+- name: port-tcp
+  container: 10027
+  proto: tcp
+  default: 10027
+- name: queryport-udp
+  container: 10037
+  proto: udp
+  default: 10037
+- name: queryport-tcp
+  container: 10037
+  proto: tcp
+  default: 10037
+volumes:
+- container: /data
+  subdir: data
+env: {}
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+source: linuxgsm

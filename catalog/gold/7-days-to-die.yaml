@@ -1,0 +1,47 @@
+id: 7-days-to-die
+name: 7 Days to Die
+image: vinanrra/7dtd-server:latest
+memory_mb: 8192
+cpus: 4
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: game-tcp
+  container: 26900
+  proto: tcp
+  default: 26900
+- name: game-udp
+  container: 26900
+  proto: udp
+  default: 26900
+- name: udp1
+  container: 26901
+  proto: udp
+  default: 26901
+- name: udp2
+  container: 26902
+  proto: udp
+  default: 26902
+- name: udp3
+  container: 26903
+  proto: udp
+  default: 26903
+volumes:
+- container: /home/sdtdserver/serverfiles
+  subdir: serverfiles
+- container: /home/sdtdserver/.local/share/7DaysToDie
+  subdir: saves
+env:
+  START_MODE: '1'
+  PUID: '1000'
+  PGID: '1000'
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+world:
+  paths:
+  - saves

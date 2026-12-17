@@ -1,0 +1,28 @@
+id: lgsm-luanti
+name: Luanti
+image: ghcr.io/gameservermanagers/gameserver:luanti
+memory_mb: 4096
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: port-udp
+  container: 30000
+  proto: udp
+  default: 30000
+- name: port-tcp
+  container: 30000
+  proto: tcp
+  default: 30000
+volumes:
+- container: /data
+  subdir: data
+env: {}
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+source: linuxgsm

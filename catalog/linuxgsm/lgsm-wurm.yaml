@@ -1,0 +1,52 @@
+id: lgsm-wurm
+name: Wurm Unlimited
+image: ghcr.io/gameservermanagers/gameserver:wurm
+memory_mb: 4096
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: rmiport-udp
+  container: 7221
+  proto: udp
+  default: 7221
+- name: rmiport-tcp
+  container: 7221
+  proto: tcp
+  default: 7221
+- name: rmiregport-udp
+  container: 7220
+  proto: udp
+  default: 7220
+- name: rmiregport-tcp
+  container: 7220
+  proto: tcp
+  default: 7220
+- name: port-udp
+  container: 3724
+  proto: udp
+  default: 3724
+- name: port-tcp
+  container: 3724
+  proto: tcp
+  default: 3724
+- name: queryport-udp
+  container: 27016
+  proto: udp
+  default: 27016
+- name: queryport-tcp
+  container: 27016
+  proto: tcp
+  default: 27016
+volumes:
+- container: /data
+  subdir: data
+env: {}
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+source: linuxgsm

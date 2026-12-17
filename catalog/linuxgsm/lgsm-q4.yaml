@@ -1,0 +1,28 @@
+id: lgsm-q4
+name: Quake 4
+image: ghcr.io/gameservermanagers/gameserver:q4
+memory_mb: 4096
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: port-udp
+  container: 28004
+  proto: udp
+  default: 28004
+- name: port-tcp
+  container: 28004
+  proto: tcp
+  default: 28004
+volumes:
+- container: /data
+  subdir: data
+env: {}
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+source: linuxgsm

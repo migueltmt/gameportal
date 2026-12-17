@@ -1,0 +1,28 @@
+id: lgsm-vh
+name: Valheim
+image: ghcr.io/gameservermanagers/gameserver:vh
+memory_mb: 4096
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: port-udp
+  container: 2456
+  proto: udp
+  default: 2456
+- name: port-tcp
+  container: 2456
+  proto: tcp
+  default: 2456
+volumes:
+- container: /data
+  subdir: data
+env: {}
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+source: linuxgsm

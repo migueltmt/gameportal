@@ -1,0 +1,30 @@
+id: factorio
+name: Factorio
+image: factoriotools/factorio:stable
+memory_mb: 2048
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: game
+  container: 34197
+  proto: udp
+  default: 34197
+- name: rcon
+  container: 27015
+  proto: tcp
+  default: 27015
+volumes:
+- container: /factorio
+  subdir: data
+env: {}
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+world:
+  paths:
+  - data/saves

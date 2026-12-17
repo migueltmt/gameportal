@@ -1,0 +1,49 @@
+# Install with ONLY this file (ZimaOS: App Store > Custom Install > paste). Images come from GHCR; no source needed.
+# IMPORTANT: change PORTERO_TOKEN (same value in both services, >=16 chars) or set it in a .env file.
+# GamePortal: portero (docker.sock owner) + web (no docker access).
+# NOTE: only portero mounts docker.sock. portero has no route to the Internet.
+services:
+  portero:
+    image: ghcr.io/migueltmt/gameportal-portero:latest
+    container_name: gameportal-portero
+    restart: unless-stopped
+    environment:
+      PORTERO_TOKEN: ${PORTERO_TOKEN:-change-me-to-a-long-random-string}
+      INSTANCES_DIR: /DATA/AppData/gameportal/instances
+      PORTERO_IMAGE: ghcr.io/migueltmt/gameportal-portero:latest   # used for the host-network port probe helper
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      # read-only, only so portero can resolve symlinks when validating paths
+      - /DATA/AppData/gameportal/instances:/DATA/AppData/gameportal/instances:ro
+    networks: [portero_internal]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    labels:
+      managed-by: gameportal-core   # not "gameportal": portero never manages itself
+
+  web:
+    image: ghcr.io/migueltmt/gameportal-web:latest
+    container_name: gameportal-web
+    restart: unless-stopped
+    depends_on: [portero]
+    environment:
+      PORTERO_URL: http://gameportal-portero:8085
+      PORTERO_TOKEN: ${PORTERO_TOKEN:-change-me-to-a-long-random-string}
+      RCON_HOST: host.docker.internal
+      PUBLIC_HOST: ${PUBLIC_HOST:-}   # e.g. 192.168.10.64, shown in the Server screen
+      PORT_PROBE: portero   # probe host ports through the portero (host network namespace)
+    ports:
+      - "8095:8095"      # LAN / authenticated tunnel only
+    volumes:
+      - /DATA/AppData/gameportal/portal:/DATA/AppData/gameportal/portal
+      - /DATA/AppData/gameportal/instances:/DATA/AppData/gameportal/instances
+      # NEVER mount /var/run/docker.sock here
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    networks: [portero_internal, default]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+networks:
+  default: {}
+  portero_internal:
+    internal: true

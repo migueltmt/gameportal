@@ -1,0 +1,52 @@
+id: lgsm-rust
+name: Rust
+image: ghcr.io/gameservermanagers/gameserver:rust
+memory_mb: 4096
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: port-udp
+  container: 28015
+  proto: udp
+  default: 28015
+- name: port-tcp
+  container: 28015
+  proto: tcp
+  default: 28015
+- name: rconport-udp
+  container: 28016
+  proto: udp
+  default: 28016
+- name: rconport-tcp
+  container: 28016
+  proto: tcp
+  default: 28016
+- name: appport-udp
+  container: 28082
+  proto: udp
+  default: 28082
+- name: appport-tcp
+  container: 28082
+  proto: tcp
+  default: 28082
+- name: queryport-udp
+  container: 28017
+  proto: udp
+  default: 28017
+- name: queryport-tcp
+  container: 28017
+  proto: tcp
+  default: 28017
+volumes:
+- container: /data
+  subdir: data
+env: {}
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+source: linuxgsm

@@ -1,0 +1,21 @@
+id: lgsm-ut2k4
+name: Unreal Tournament 2004
+image: ghcr.io/gameservermanagers/gameserver:ut2k4
+memory_mb: 4096
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports: []
+volumes:
+- container: /data
+  subdir: data
+env: {}
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+source: linuxgsm
+ports_unknown: true

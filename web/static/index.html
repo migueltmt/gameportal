@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GamePortal</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23ff8a4c'/%3E%3Cpath d='M9 21l5-10 4 7 2-3 3 6z' fill='%230e1320'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div id="auth" class="auth hidden">
+  <form id="authForm" class="panel auth-card">
+    <div class="logo big"><i></i>GamePortal</div>
+    <p id="authHint" class="muted"></p>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    <button class="btn primary" type="submit" id="authBtn"></button>
+    <p id="authErr" class="err"></p>
+  </form>
+</div>
+
+<div id="app" class="app hidden">
+  <aside class="rail">
+    <div class="logo"><i></i>GamePortal</div>
+    <nav id="nav"></nav>
+    <div class="rail-foot">
+      <div class="seg lang"><button data-lang="en">EN</button><button data-lang="es">ES</button></div>
+      <div class="muted small" id="ver"></div>
+      <button class="link" id="logout"></button>
+    </div>
+  </aside>
+  <div class="content">
+    <header class="top">
+      <select id="instSel" class="inst-sel" aria-label="instance"></select>
+      <span id="topStatus" class="chip"></span>
+    </header>
+    <main id="main"></main>
+  </div>
+</div>
+
+<div id="modal" class="modal hidden"><div class="panel modal-card" id="modalBody"></div></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

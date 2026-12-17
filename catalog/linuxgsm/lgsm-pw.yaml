@@ -1,0 +1,36 @@
+id: lgsm-pw
+name: Palworld
+image: ghcr.io/gameservermanagers/gameserver:pw
+memory_mb: 4096
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: port-udp
+  container: 8211
+  proto: udp
+  default: 8211
+- name: port-tcp
+  container: 8211
+  proto: tcp
+  default: 8211
+- name: steamport-udp
+  container: 27015
+  proto: udp
+  default: 27015
+- name: steamport-tcp
+  container: 27015
+  proto: tcp
+  default: 27015
+volumes:
+- container: /data
+  subdir: data
+env: {}
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+source: linuxgsm

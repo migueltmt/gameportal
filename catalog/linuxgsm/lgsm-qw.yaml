@@ -1,0 +1,28 @@
+id: lgsm-qw
+name: Quake World
+image: ghcr.io/gameservermanagers/gameserver:qw
+memory_mb: 4096
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: port-udp
+  container: 27500
+  proto: udp
+  default: 27500
+- name: port-tcp
+  container: 27500
+  proto: tcp
+  default: 27500
+volumes:
+- container: /data
+  subdir: data
+env: {}
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+source: linuxgsm

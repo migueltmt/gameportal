@@ -1,0 +1,36 @@
+id: lgsm-sf
+name: Satisfactory
+image: ghcr.io/gameservermanagers/gameserver:sf
+memory_mb: 4096
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: port-udp
+  container: 7777
+  proto: udp
+  default: 7777
+- name: port-tcp
+  container: 7777
+  proto: tcp
+  default: 7777
+- name: reliableport-udp
+  container: 8888
+  proto: udp
+  default: 8888
+- name: reliableport-tcp
+  container: 8888
+  proto: tcp
+  default: 8888
+volumes:
+- container: /data
+  subdir: data
+env: {}
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+source: linuxgsm

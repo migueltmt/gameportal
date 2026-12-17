@@ -1,0 +1,36 @@
+id: lgsm-mohaa
+name: 'Medal of Honor: Allied Assault'
+image: ghcr.io/gameservermanagers/gameserver:mohaa
+memory_mb: 4096
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: port-udp
+  container: 12203
+  proto: udp
+  default: 12203
+- name: port-tcp
+  container: 12203
+  proto: tcp
+  default: 12203
+- name: queryport-udp
+  container: 12300
+  proto: udp
+  default: 12300
+- name: queryport-tcp
+  container: 12300
+  proto: tcp
+  default: 12300
+volumes:
+- container: /data
+  subdir: data
+env: {}
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+source: linuxgsm

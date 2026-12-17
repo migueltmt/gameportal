@@ -1,0 +1,36 @@
+id: lgsm-av
+name: Avorion
+image: ghcr.io/gameservermanagers/gameserver:av
+memory_mb: 4096
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: queryport-udp
+  container: 27020
+  proto: udp
+  default: 27020
+- name: queryport-tcp
+  container: 27020
+  proto: tcp
+  default: 27020
+- name: steamport-udp
+  container: 27021
+  proto: udp
+  default: 27021
+- name: steamport-tcp
+  container: 27021
+  proto: tcp
+  default: 27021
+volumes:
+- container: /data
+  subdir: data
+env: {}
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+source: linuxgsm

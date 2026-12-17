@@ -1,0 +1,38 @@
+id: cs2
+name: Counter-Strike 2
+image: joedwards32/cs2:latest
+memory_mb: 4096
+cpus: 2
+capabilities:
+- rcon
+- logs_only
+- config_editor
+ports:
+- name: game-udp
+  container: 27015
+  proto: udp
+  default: 27015
+- name: rcon
+  container: 27015
+  proto: tcp
+  default: 27015
+volumes:
+- container: /home/steam/cs2-dedicated
+  subdir: data
+env:
+  SRCDS_TOKEN: ''
+  CS2_SERVERNAME: GamePortal CS2
+  CS2_RCONPW: changeme-please
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+rcon:
+  port: rcon
+  password_env: CS2_RCONPW
+  players_cmd: status
+  players_regex: ^#\s*\d+\s+\d+\s+"(?P<name>[^"]+)".*$
+  kick_cmd: kick "{name}"
+  say_cmd: say {msg}

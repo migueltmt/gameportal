@@ -1,0 +1,44 @@
+id: lgsm-pvkii
+name: Pirates Vikings & Knights II
+image: ghcr.io/gameservermanagers/gameserver:pvkii
+memory_mb: 4096
+cpus: 2
+capabilities:
+- logs_only
+- config_editor
+ports:
+- name: port-udp
+  container: 27015
+  proto: udp
+  default: 27015
+- name: port-tcp
+  container: 27015
+  proto: tcp
+  default: 27015
+- name: clientport-udp
+  container: 27005
+  proto: udp
+  default: 27005
+- name: clientport-tcp
+  container: 27005
+  proto: tcp
+  default: 27005
+- name: sourcetvport-udp
+  container: 27020
+  proto: udp
+  default: 27020
+- name: sourcetvport-tcp
+  container: 27020
+  proto: tcp
+  default: 27020
+volumes:
+- container: /data
+  subdir: data
+env: {}
+cap_add:
+- CHOWN
+- SETUID
+- SETGID
+- DAC_OVERRIDE
+- FOWNER
+source: linuxgsm
